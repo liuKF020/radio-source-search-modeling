@@ -1,0 +1,4 @@
+problem,evaluation_set,reference,candidate,cases,reference_mean,candidate_mean,saved_seconds_per_source,ci95_low,ci95_high,wins,ties,losses,bootstrap_seed,bootstrap_resamples,source
+3,holdout200,baseline,release,200,241.54302327875357,233.62750110810475,7.915522170648809,6.235474431458618,9.559157704493222,144,0,56,20260912,10000,support/data/B_Q3_Q4_v3/experiments/q3_holdout200/runs.jsonl
+4,holdout_200,baseline,release,200,462.0063373818534,459.4020648500597,2.604272531793765,1.4550187379204027,3.840126801243509,149,1,50,731159,10000,support/data/B_Q4_Rebuild/experiments/holdout_200/runs.jsonl
+4,holdout_200,baseline,phase_route,200,462.0063373818534,457.78592968397254,4.220407697880864,2.4838377774675817,6.018221653240143,152,1,47,731159,10000,support/data/B_Q4_Rebuild/experiments/holdout_200/runs.jsonl

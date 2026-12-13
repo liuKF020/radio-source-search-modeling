@@ -8,6 +8,8 @@
 | `experiments/` | 本地模拟器、批量运行入口及消融/参数分析 |
 | `data/` | 问题三、四的原始实验记录与分析数据 |
 | `results/local_summary.csv` | README 中本地实验结论的统一索引 |
+| `results/paired_comparison.csv` | 基线对照、配对节省、95% 区间与胜平负 |
+| `data/README.md` | 数据来源、版本区别和评估集使用说明 |
 | `certificates/q4/` | 21 点扫描布局与覆盖证书 |
 | `scripts/verify_q4_certificate.py` | 覆盖证书独立验证入口 |
 | `run_q3.sh`, `run_q4.sh` | 连接相应模拟器时使用的 Bash 客户端入口 |

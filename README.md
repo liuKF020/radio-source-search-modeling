@@ -2,11 +2,17 @@
 
 > 2026 年全国大学生数学建模竞赛 B 题项目：在有界测向误差下，对无线电干扰源进行区域定位、观测点选择与机器人搜索清除。
 
+**[English overview and code guide](README.en.md)**
+
+Radio-source localization and online search under bounded bearing error. This team project combines feasible-region geometry, worst-case observation planning, and coverage-aware routing. On paired 200-case local evaluations, Q3 saves **7.92 s/source** over its baseline (95% bootstrap CI **[6.24, 9.56]**); Q4's `phase_route` saves **4.22 s/source** (**[2.48, 6.02]**). These are unadjusted comparisons on archived evaluation sets, not a claim of untouched final-test performance. See the English overview for methods, strategy names, and evaluation context.
+
+本仓库整理团队项目成果。
+
 ## 问题抽象
 
 项目研究的不是单次“猜坐标”，而是在不确定观测下维护一个包含真实干扰源的**可行区域**，再据此决定下一次观测或清除动作。
 
-统一设定包括：
+搜索阶段的主要设定包括（问题一仅使用测向角域约束，不附加 1800 m 圆盘限制）：
 
 - 干扰源位于半径 1800 m 的圆形区域内；
 - 测向角存在约 ±1° 的有界误差；
@@ -115,17 +121,33 @@ $$
 
 ## 结果
 
-| 项目 | 结果 | 说明 |
-|---|---:|---|
-| 问题一：两组定位区域直径 | 34.9208 m；48.9413 m | 几何示例 |
-| 问题三：3 组正式测试平均耗时 | 237.71 s/源 | 比赛期间汇总记录 |
-| 问题三：200 组本地测试 | 233.63 s/源，全部完成 | 留出场景 |
-| 问题四：3 组正式测试平均耗时 | 475.57 s/源 | 比赛期间汇总记录 |
-| 问题四：200 组本地测试 | 457.79 s/源，全部完成 | 留出场景 |
+在相同场景、相同源配置下配对比较，每组均为 200 例且全部完成。单位为秒/源；节省量为基线减去候选方法，胜/平/负表示候选方法比基线更快/相同/更慢的案例数。
 
-本地结果索引见 [`local_summary.csv`](support/results/local_summary.csv)，完整实验记录位于 `support/data/`。
+| 问题 | 归档评估集 | 候选策略 | 基线 | 候选 | 配对节省 | 95% 配对 bootstrap CI | 胜/平/负 |
+|---|---|---|---:|---:|---:|---|---|
+| Q3 | holdout200 | `release` | 241.54 | **233.63** | **7.92** | [6.24, 9.56] | 144/0/56 |
+| Q4 | holdout_200 | `release` | 462.01 | 459.40 | 2.60 | [1.46, 3.84] | 149/1/50 |
+| Q4 | holdout_200 | `phase_route` | 462.01 | **457.79** | **4.22** | [2.48, 6.02] | 152/1/47 |
+
+Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对 `release` 另节省 1.62 秒/源，未校正 95% 区间为 [0.32, 2.98]。策略名保留归档原名，避免把不同实验版本混为一谈。
+
+**开发记录与评估记录分开保存，但当前材料不足以确认所有参数均在查看评估结果前冻结。** Q3 的 `old200` 是旧案例/回归记录；Q4 另有 24 个开发场景的候选比较。表中采用归档名称含 `holdout` 的 200 例结果，这些场景也用于后续消融或敏感性分析，因而不宣称是从未参与模型选择的最终测试集。
+
+区间由同场景差值进行 10,000 次配对 bootstrap 得到，均未做多重比较或策略选择校正。结果支持这些归档场景上的平均耗时改善，不能直接推广为对任意环境的性能保证。
+
+| 其他结果 | 数值 | 来源说明 |
+|---|---:|---|
+| Q1 两组几何示例直径 | 34.9208 m；48.9413 m | `examples/` 中两组输入 |
+| Q3 三组正式测试平均耗时 | 237.71 s/源 | 比赛期间汇总值；原始日志缺失，不可复算 |
+| Q4 三组正式测试平均耗时 | 475.57 s/源 | 比赛期间汇总值；原始日志缺失，不可复算 |
+
+配对结果与数据来源见 [`paired_comparison.csv`](support/results/paired_comparison.csv) 和[数据说明](support/data/README.md)。Q4 旧版汇总中的 2.956 秒对应另一组 454.76→451.80 的比较，不用于上表。
 
 ## 结果图
+
+![问题三方法概览 / Q3 method overview](figures/q3_method_overview.png)
+
+![问题三、四扫描布局 / Q3 and Q4 scan layouts](figures/q34_scan_layouts.png)
 
 - [问题三方法概览](figures/q3_method_overview.pdf)
 - [问题三可行域更新](figures/q3_feasible_updates.pdf)
@@ -146,4 +168,7 @@ $$
 | `support/certificates/` | 问题四覆盖布局与证书 |
 | `support/data/` | 本地实验记录和统计结果 |
 | `figures/` | 已导出的结果图 |
+| `support/AI工具使用详情.md` | AI 使用说明（依据原项目披露整理） |
+
+[阅读 AI 使用说明](support/AI工具使用详情.md)。
 
