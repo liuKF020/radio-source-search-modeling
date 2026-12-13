@@ -1,0 +1,190 @@
+class Client:
+    def __init__(self, url, robot_id, recorder, timeout=5., retries=2, reserve=10., max_actions=6000):
+        self.url = url.rstrip('/')
+        self.robot_id = robot_id
+        self.recorder = recorder
+        self.timeout, self.retries, self.reserve = timeout, retries, reserve
+        self.max_actions = max_actions
+        self.opener = build_opener(ProxyHandler({}), NoRedirect())
+        self.deadline = None
+        self.entered = False
+        self.uncertain = False
+        self.virtual_time = 0.
+        self.max_virtual = 360000.
+        self.position = (0., 0.)
+        self.receiver = 1
+        self.actions = 0
+        self.cleared = set()
+
+    def record(self, **event):
+        self.recorder.raw_event(**event)
+
+    def post(self, path, extra=None):
+        if self.uncertain:
+            raise UncertainAction('上一动作结果不确定，禁止发送新动作')
+        payload = dict(arena_id='default', robot_id=self.robot_id, request_id=uuid.uuid4().hex)
+        payload.update(extra or {})
+        data = json.dumps(payload, allow_nan=False).encode('utf-8')
+        # 每个新动作生成唯一编号；同一动作重试复用序列化内容，避免重复执行。
+        # 从发送enter之前计时，避免将响应延迟额外计入可用现实时间。
+        started = time.monotonic()
+        for attempt in range(self.retries + 1):
+            available = self.timeout
+            if self.deadline is not None:
+                available = min(available, self.deadline - time.monotonic() - (0 if path == '/exit' else self.reserve))
+            if available <= 0:
+                if attempt:
+                    self.uncertain = True
+                    raise UncertainAction('重试期间达到时间预算，上一动作可能已执行')
+                raise ClientError('达到现实时间预算')
+            attempt_started = time.monotonic()
+            self.record(event='request', path=path, payload=payload, attempt=attempt,
+                        timeout_s=available)
+            try:
+                request = Request(self.url + path, data=data, headers={'Content-Type': 'application/json'}, method='POST')
+                try:
+                    with self.opener.open(request, timeout=available) as response:
+                        status, raw = response.status, response.read()
+                except HTTPError as exc:
+                    status, raw = exc.code, exc.read()
+                raw_text = raw.decode('utf-8', errors='replace')
+                try:
+                    body = json.loads(raw_text)
+                except json.JSONDecodeError:
+                    self.record(event='malformed_response', path=path, request_id=payload['request_id'],
+                                status=status, body_text=raw_text,
+                                elapsed_s=time.monotonic()-attempt_started)
+                    raise
+                self.record(event='response', path=path, request_id=payload['request_id'], status=status,
+                            body=body, elapsed_s=time.monotonic()-attempt_started)
+                if status != 200 or body.get('accepted') is not True:
+                    # 重试失败不能证明先前超时请求未执行，因此保留结果不确定状态。
+                    if attempt or status >= 500 or status == 409:
+                        self.uncertain = True
+                        raise UncertainAction(f'{path}: HTTP {status}, accepted={body.get("accepted")}')
+                    raise ClientError(f'{path}: HTTP {status}, accepted={body.get("accepted")}')
+                virtual_before = self.virtual_time
+                vt = float(body['virtual_time_s'])
+                if not math.isfinite(vt) or vt < self.virtual_time:
+                    raise ValueError('invalid virtual clock')
+                self.virtual_time = vt
+                # 计费时钟以模拟器返回值为准，本地耗时仅用于检查现实时间截止。
+                if path == '/enter':
+                    remaining = float(body['remaining_real_duration_s'])
+                    self.max_virtual = float(body['max_virtual_duration_s'])
+                    if not math.isfinite(remaining) or remaining <= 0 or not math.isfinite(self.max_virtual) or self.max_virtual <= 0:
+                        raise ValueError('invalid enter budget')
+                    self.deadline = started + remaining
+                    self.entered = True
+                if path == '/exit' and body.get('exit_reason') != 'user_exit':
+                    raise ValueError('invalid exit response')
+                self.last_request_id = payload['request_id']
+                self.last_http_status = status
+                self.last_body = body
+                if path in ('/enter', '/exit'):
+                    self.recorder.action(path=path, request_id=payload['request_id'], channel=None,
+                                         x_m=None, y_m=None, from_x_m=self.position[0], from_y_m=self.position[1],
+                                         move_distance_m=0, move_time_s=0, receiver_before=self.receiver,
+                                         receiver_after=self.receiver, channel_switch_s=0,
+                                         virtual_time_before_s=virtual_before, virtual_time_after_s=self.virtual_time,
+                                         virtual_increment_s=self.virtual_time-virtual_before, http_status=status,
+                                         accepted=True, real_timestamp_ms=body.get('real_timestamp_ms'), measure_result=None,
+                                         svd_deg=None, clear_result=None)
+                return body
+            except KeyboardInterrupt:
+                self.uncertain = True
+                raise
+            except (URLError, TimeoutError, socket.timeout, ConnectionError, OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError) as exc:
+                self.record(event='transport_or_protocol_error', path=path, error=repr(exc), attempt=attempt)
+                if attempt == self.retries:
+                    self.uncertain = True
+                    raise UncertainAction(f'{path}: 重试耗尽；动作结果未知') from exc
+                # 重试始终复用同一请求内容和请求编号，中间不插入其他动作。
+        raise AssertionError('unreachable')
+
+    def action(self, path, q, channel):
+        x, y = map(float, q)
+        channel = int(channel)
+        if not all(math.isfinite(v) and abs(v) <= 2000000 for v in (x, y)) or not 1 <= channel <= 20:
+            raise ClientError('非法坐标或频道')
+        previous_position = self.position
+        previous_receiver = self.receiver
+        previous_virtual_time = self.virtual_time
+        distance = math.dist(previous_position, (x, y))
+        move_time = distance / 5
+        switch_time = 1 if path == '/measure' and channel != previous_receiver else 0
+        cost = move_time + 5 + switch_time
+        if self.actions >= self.max_actions or self.virtual_time + cost >= self.max_virtual:
+            raise ClientError('达到动作或虚拟时间预算')
+        body = self.post(path, dict(position=dict(x=x, y=y), channel=channel))
+        # 仅在请求被接纳后更新位置与动作计数，并将公开响应转换为策略所需格式。
+        self.actions += 1
+        self.position = (x, y)
+        if path == '/measure':
+            self.receiver = channel
+            result = body.get('measure_result')
+            angle = body.get('svd_deg')
+            if result not in ('near', 'no_signal', 'direction') or (result == 'direction' and
+                    (not isinstance(angle, (int, float)) or isinstance(angle, bool) or not math.isfinite(angle) or not 0 <= angle < 360)):
+                self.uncertain = True
+                raise UncertainAction('检测响应格式错误')
+            self.recorder.action(path=path, request_id=self.last_request_id, channel=channel,
+                                 x_m=x, y_m=y, from_x_m=previous_position[0], from_y_m=previous_position[1],
+                                 move_distance_m=distance, move_time_s=move_time,
+                                 receiver_before=previous_receiver, receiver_after=self.receiver,
+                                 channel_switch_s=switch_time, virtual_time_before_s=previous_virtual_time,
+                                 virtual_time_after_s=self.virtual_time,
+                                 virtual_increment_s=self.virtual_time-previous_virtual_time,
+                                 http_status=self.last_http_status, accepted=True,
+                                 real_timestamp_ms=self.last_body.get('real_timestamp_ms'),
+                                 measure_result=result, svd_deg=angle, clear_result=None)
+            return result, angle if result == 'direction' else None
+        result = body.get('clear_result')
+        if result not in ('success', 'no_target_in_range'):
+            self.uncertain = True
+            raise UncertainAction('清除响应格式错误')
+        if result == 'success':
+            self.cleared.add(channel)
+            print(f'已清除 {len(self.cleared)} 个；频道 {channel}；虚拟时间 {self.virtual_time:.2f} 秒', flush=True)
+        self.recorder.action(path=path, request_id=self.last_request_id, channel=channel,
+                             x_m=x, y_m=y, from_x_m=previous_position[0], from_y_m=previous_position[1],
+                             move_distance_m=distance, move_time_s=move_time,
+                             receiver_before=previous_receiver, receiver_after=self.receiver,
+                             channel_switch_s=0, virtual_time_before_s=previous_virtual_time,
+                             virtual_time_after_s=self.virtual_time,
+                             virtual_increment_s=self.virtual_time-previous_virtual_time,
+                             http_status=self.last_http_status, accepted=True,
+                             real_timestamp_ms=self.last_body.get('real_timestamp_ms'),
+                             measure_result=None, svd_deg=None, clear_result=result)
+        return result
+
+    def measure(self, q, channel):
+        return self.action('/measure', q, channel)
+
+    def clear(self, q, channel):
+        return self.action('/clear', q, channel)
+
+def make_policy(problem, client, recorder=None, *, q3_ablation="final", q4_variant="final"):
+    # 策略仅接收measure和clear回调，决策代码与HTTP通信实现解耦。
+    observer = recorder.policy_state if recorder else None
+    if problem == 3:
+        from .q3 import build_q3
+        policy = build_q3(client.measure, client.clear, observer, ablation=q3_ablation)
+        layout, mode = "center_plus_six_1150", f"q3_{q3_ablation}"
+    else:
+        from .q4 import build_q4
+        policy = build_q4(client.measure, client.clear, observer, variant=q4_variant)
+        layout, mode = "certified_21_sites", f"q4_{q4_variant}"
+    if recorder is not None:
+        if problem == 3:
+            recorder.write_json('q3_parameters.json', dict(configuration='official',
+                scan_radius=50., reuse_radius=40., reuse_gain=.65, route_tries=6))
+        if problem == 4:
+            recorder.write_json('q4_parameters.json', __import__('dataclasses').asdict(policy.parameters))
+        recorder.write_json('policy_initial_state.json', dict(
+            problem=problem, layout=layout, mode=mode, ready_radius_m=policy.ready_radius,
+            fixed_sites_m=[[float(x), float(y)] for x, y in policy.sites],
+            scan_radius_m=policy.scan_radius,
+            policy_class=type(policy).__name__,
+            strategy_settings=__import__('dataclasses').asdict(policy.search)))
+    return policy

@@ -1,0 +1,36 @@
+% 问题二：保证接收区域与候选点示意（三站圆与 Q_safe 边界均改用参数方程）
+\usetikzlibrary{patterns}
+\begin{minipage}[t]{0.475\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=5.5cm,axis equal image,
+xmin=-1100,xmax=2100,ymin=-1200,ymax=1200,
+xtick={-1000,0,1000,2000},ytick={-1000,0,1000},
+scaled ticks=false,tick label style={font=\scriptsize},label style={font=\small},
+xlabel={$a/\mathrm{m}$},ylabel={$b/\mathrm{m}$},grid=major,grid style={gray!12}]
+\addplot[gray!65,densely dashed,thin,domain=0:360,samples=120] ({1000*cos(x)},{1000*sin(x)});
+\addplot[gray!65,densely dashed,thin,domain=0:360,samples=120] ({999.848+1000*cos(x)},{-17.452+1000*sin(x)});
+\addplot[gray!65,densely dashed,thin,domain=0:360,samples=120] ({999.848+1000*cos(x)},{17.452+1000*sin(x)});
+% Q_safe 三圆交集区域的蓝色斜纹（沿三段圆弧采样的闭合多边形，图6 同款）
+\path[fill=blue!10,pattern=north east lines,pattern color=blue!55!black] (0.45,-17.27) -- (10.90,-130.84) -- (34.22,-242.47) -- (70.09,-350.73) -- (118.06,-454.19) -- (177.49,-551.52) -- (247.62,-641.46) -- (327.54,-722.82) -- (416.20,-794.55) -- (512.45,-855.73) -- (517.43,-855.73) -- (697.61,-716.48) -- (841.62,-540.08) -- (941.98,-335.67) -- (993.50,-113.86) -- (993.50,113.86) -- (941.98,335.67) -- (841.62,540.08) -- (697.61,716.48) -- (517.43,855.73) -- (512.45,855.73) -- (414.64,793.43) -- (324.70,720.23) -- (243.84,637.11) -- (173.15,545.19) -- (113.57,445.71) -- (65.91,339.99) -- (30.81,229.47) -- (8.74,115.63) -- (0.00,0.00) -- cycle;
+% Q_safe 边界 = 三圆交集的 3 段圆弧（下左弧、右弧、上左弧）
+\addplot[blue!45!black,thin,domain=-178.01:-119.17,samples=40] ({999.848+1000*cos(x)},{17.452+1000*sin(x)});
+\addplot[blue!45!black,thin,domain=-58.84:58.84,samples=60] ({1000*cos(x)},{1000*sin(x)});
+\addplot[blue!45!black,thin,domain=119.17:179.00,samples=40] ({999.848+1000*cos(x)},{-17.452+1000*sin(x)});
+\addplot[blue!65!black,mark=*,mark size=1.2pt,thick] coordinates {(0,0) (39.648,196.031) (154.506,368.955) (333.333,498.888) (560.311,571.009) (818.182,574.960)};
+\addplot[blue!65!black,mark=*,mark size=1.2pt,thick] coordinates {(0,0) (39.648,-196.031) (154.506,-368.955) (333.333,-498.888) (560.311,-571.009) (818.182,-574.960)};
+\addplot[orange!85!black,only marks,mark=x,mark size=2.1pt,thick] coordinates {(300,200) (500,300) (800,200) (900,100)};
+\node[anchor=north east,font=\scriptsize] at (axis cs:0,-40) {$S_1$};
+\node[anchor=north,font=\scriptsize] at (axis cs:600,-90) {$\mathcal Q_{\rm safe}$};
+\end{axis}\end{tikzpicture}
+\par\small (a) 保证接收区域与第二点候选
+\end{minipage}\hfill
+\begin{minipage}[t]{0.475\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=5.5cm,
+xmin=180,xmax=1020,ymin=80,ymax=550,xtick={200,400,600,800,1000},ytick={100,200,300,400,500},
+scaled ticks=false,tick label style={font=\scriptsize},label style={font=\small},
+xlabel={观测基线/米},ylabel={最坏直径上界/米},grid=major,grid style={gray!15}]
+\addplot[blue!65!black,thick,mark=*,mark size=1.6pt] coordinates {(200,514.787) (400,303.372) (600,207.505) (800,151.152) (1000,112.604)};
+\end{axis}\end{tikzpicture}
+\par\small (b) 定位尺度随观测基线的变化
+\end{minipage}

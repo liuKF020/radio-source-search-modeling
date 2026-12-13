@@ -1,0 +1,30 @@
+% 等边三角形的直径圆与最小覆盖圆：Jung 上界 R* = D/sqrt(3) 的紧例
+\begin{tikzpicture}[scale=1.4]
+  % 顶点（边长为 2，记为 D）
+  \coordinate (A) at (-1,0);
+  \coordinate (B) at (1,0);
+  \coordinate (C) at (0,{sqrt(3)});
+  \coordinate (O) at (0,0);            % 底边中点 = 直径圆圆心
+  \coordinate (M) at (0,{sqrt(3)/3});  % 外心 = 最小覆盖圆圆心
+
+  % 三角形填充与边
+  \fill[blue!12] (A)--(B)--(C)--cycle;
+  \draw[thick] (A)--(B)--(C)--cycle;
+
+  % 直径圆：以 AB 为直径，半径 D/2
+  \draw[red!70!black, thick, dashed] (O) circle (1);
+  % 最小覆盖圆：外接圆，半径 D/sqrt(3)
+  \draw[blue!55!black, thick] (M) circle ({2/sqrt(3)});
+
+  % 直径半径（水平，标注在下方）
+  \draw[red!70!black, dashed] (O)--(B) node[midway, below] {$\tfrac{D}{2}$};
+  % 外接圆半径（竖直，标注在右侧，置于 BC 与圆周之间的空隙）
+  \draw[blue!55!black] (M)--(C) node[pos=0.18, right, xshift=0.14cm, font=\scriptsize] {$\tfrac{D}{\sqrt3}$};
+
+  % 顶点与圆心
+  \fill (A) circle (1.3pt) node[below left] {$A$};
+  \fill (B) circle (1.3pt) node[below right] {$B$};
+  \fill (C) circle (1.3pt) node[above] {$C$};
+  \fill[red!70!black] (O) circle (1.3pt) node[below, red!70!black] {$O$};
+  \fill[blue!55!black] (M) circle (1.3pt) node[left, blue!55!black] {$M$};
+\end{tikzpicture}

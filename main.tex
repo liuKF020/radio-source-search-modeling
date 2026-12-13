@@ -1,0 +1,67 @@
+% !TeX program = xelatex
+\documentclass[UTF8,zihao=-4,a4paper,fontset=fandol]{ctexart}
+\usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm,booktabs,tabularx,array,longtable}
+\usepackage{graphicx,pgfplots,caption,enumitem,fancyhdr,indentfirst}
+\usepackage{fvextra,pdfpages}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,patterns,shapes.geometric}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\linespread{1.28}
+\setlist{nosep,leftmargin=2em,topsep=0.3em} 
+\captionsetup{font=small,labelsep=quad,skip=6pt}
+\ctexset{
+  section={format=\large\bfseries,beforeskip=1.25em,afterskip=0.65em},
+  subsection={format=\normalsize\bfseries,beforeskip=0.9em,afterskip=0.4em},
+  subsubsection={format=\normalsize\bfseries,beforeskip=0.7em,afterskip=0.25em}
+}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\hypersetup{pdftitle={无线电干扰源的区域定位与快速搜索清除研究}}
+
+\begin{document}
+\begin{center}
+  {\zihao{3}\bfseries 无线电干扰源的区域定位与快速搜索清除研究\par} 
+  \vspace{1.2em}
+  {\large\bfseries 摘\quad 要}
+\end{center}
+本文研究有界测向误差下无线电干扰源的定位、搜索与清除问题。将示向度误差写成平面角域约束，以观测相容的位置可行域描述定位结果，并用区域直径评价定位尺度、用覆盖半径判断清除条件。移动、频道切换、无线电检测和光学操作均按题设时间统一计费。
+
+\textbf{针对问题一，}枚举误差边界交点并重建凸包，得到定位多边形及其直径，再通过全部顶点判定直径圆的覆盖性。两组算例的区域直径分别为$34.9208\,\mathrm m$和$48.9413\,\mathrm m$，后一算例的两条并列直径均不能生成覆盖整个区域的直径圆。
+
+\textbf{针对问题二，}利用三个半径$1000\,\mathrm m$圆盘的交集保证第二检测点仍能接收信号，并以最坏反馈下的后验直径选择前进与侧移距离。四组同距离比较中，解析候选的直径上界均低于相应预设点的下界。
+
+\textbf{针对问题三，}以中心点和六个圆周点覆盖半径$1800\,\mathrm m$的目标区域，将剩余扫描点与已发现源的清除任务共同排序，并在每次观测后更新路线。三次正式测试的平均成绩为$237.71\,\mathrm{s}/\text{源}$；正式方案在200个本地案例中均完成清除，平均为$233.63\,\mathrm{s}/\text{源}$。
+
+\textbf{针对问题四，}以中心、内圈和外圈组成的21点布局保证未知发射方向下的目标发现，并在外圈阶段重选入口和行进方向。该方案三次正式测试平均为$475.57\,\mathrm{s}/\text{源}$，200个本地案例均完成清除，平均为$457.79\,\mathrm{s}/\text{源}$。
+
+\vspace{0.7em}
+\noindent\textbf{关键词：}无线电测向；有界误差；交会定位；覆盖搜索；路径规划；定向发射
+\clearpage
+
+\input{sections/foundations}
+\clearpage
+\input{sections/problem1}
+
+\input{sections/problem2}
+\clearpage
+\input{sections/problem3}
+\clearpage
+\input{sections/problem4}
+\clearpage
+\input{sections/ai_statement}
+\clearpage
+\input{sections/references_q34}
+\appendix
+\input{sections/appendix_sources}
+\end{document}

@@ -1,0 +1,23 @@
+def cross(a,b,c):
+    return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+
+def clip(poly, nx, ny, bound, margin=1e-8):
+    """保留nx*x+ny*y >= bound-margin的半平面；不得用该余量扩大排除区域。"""
+    if not poly:
+        return ()
+    result=[]
+    previous=poly[-1]
+    pv=nx*previous[0]+ny*previous[1]-bound+margin
+    for current in poly:
+        cv=nx*current[0]+ny*current[1]-bound+margin
+        if (cv>=0)!=(pv>=0):
+            t=pv/(pv-cv)
+            result.append((previous[0]+t*(current[0]-previous[0]),previous[1]+t*(current[1]-previous[1])))
+        if cv>=0:
+            result.append(current)
+        previous,pv=current,cv
+    return tuple(result)
+
+def disk_polygon(center, radius, count=64, outer=False):
+    r=radius/cos(pi/count) if outer else radius
+    return tuple((center[0]+r*cos(2*pi*k/count),center[1]+r*sin(2*pi*k/count)) for k in range(count))

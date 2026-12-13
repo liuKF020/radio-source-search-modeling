@@ -1,0 +1,65 @@
+% 两站交会的有界 / 无界情形（误差角 δ 放大示意）
+\begin{minipage}[t]{0.49\textwidth}\centering
+\begin{tikzpicture}[>=stealth]
+  \def\R{3.0}      % 扇形半径（示意）
+  \def\dd{20}      % 放大的误差角（度）
+  \def\thA{45}     % S1 的示向度
+  \def\thB{135}    % S2 的示向度
+  \coordinate (S1) at (-1.2,0);
+  \coordinate (S2) at (1.2,0);
+
+  % 两个 ±δ 扇形（三角形近似）
+  \fill[blue!30, fill opacity=0.45] (S1) -- ({-1.2+\R*cos(\thA-\dd)},{\R*sin(\thA-\dd)}) -- ({-1.2+\R*cos(\thA+\dd)},{\R*sin(\thA+\dd)}) -- cycle;
+  \fill[orange!40, fill opacity=0.45] (S2) -- ({1.2+\R*cos(\thB-\dd)},{\R*sin(\thB-\dd)}) -- ({1.2+\R*cos(\thB+\dd)},{\R*sin(\thB+\dd)}) -- cycle;
+
+  % 角域边界
+  \draw[gray, dashed] (S1) -- ({-1.2+\R*cos(\thA-\dd)},{\R*sin(\thA-\dd)});
+  \draw[gray, dashed] (S1) -- ({-1.2+\R*cos(\thA+\dd)},{\R*sin(\thA+\dd)});
+  \draw[gray, dashed] (S2) -- ({1.2+\R*cos(\thB-\dd)},{\R*sin(\thB-\dd)});
+  \draw[gray, dashed] (S2) -- ({1.2+\R*cos(\thB+\dd)},{\R*sin(\thB+\dd)});
+
+  % 示向度箭头
+  \draw[->, blue!60!black, thick] (S1) -- ({-1.2+1.7*cos(\thA)},{1.7*sin(\thA)}) node[midway, above left,font=\scriptsize] {$\theta_1$};
+  \draw[->, orange!70!black, thick] (S2) -- ({1.2+1.7*cos(\thB)},{1.7*sin(\thB)}) node[midway, above right,font=\scriptsize] {$\theta_2$};
+
+  % 有界交会区域
+  \node[font=\scriptsize] at (0,1.65) {$\Omega_2$};
+
+  % 检测点
+  \fill (S1) circle (2pt) node[below left, font=\scriptsize] {$S_1$};
+  \fill (S2) circle (2pt) node[below right,font=\scriptsize] {$S_2$};
+\end{tikzpicture}
+\par\small (a) 方向差 $\Delta\theta>2\delta$：交会区域有界
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\begin{tikzpicture}[>=stealth]
+  \def\R{3.0}
+  \def\dd{20}
+  \def\thA{12}     % S1 的示向度
+  \def\thB{-12}    % S2 的示向度
+  \coordinate (S1) at (-1.2,0);
+  \coordinate (S2) at (1.2,0);
+
+  % 两个同向 ±δ 扇形
+  \fill[blue!30, fill opacity=0.45] (S1) -- ({-1.2+\R*cos(\thA-\dd)},{\R*sin(\thA-\dd)}) -- ({-1.2+\R*cos(\thA+\dd)},{\R*sin(\thA+\dd)}) -- cycle;
+  \fill[orange!40, fill opacity=0.45] (S2) -- ({1.2+\R*cos(\thB-\dd)},{\R*sin(\thB-\dd)}) -- ({1.2+\R*cos(\thB+\dd)},{\R*sin(\thB+\dd)}) -- cycle;
+
+  % 角域边界
+  \draw[gray, dashed] (S1) -- ({-1.2+\R*cos(\thA-\dd)},{\R*sin(\thA-\dd)});
+  \draw[gray, dashed] (S1) -- ({-1.2+\R*cos(\thA+\dd)},{\R*sin(\thA+\dd)});
+  \draw[gray, dashed] (S2) -- ({1.2+\R*cos(\thB-\dd)},{\R*sin(\thB-\dd)});
+  \draw[gray, dashed] (S2) -- ({1.2+\R*cos(\thB+\dd)},{\R*sin(\thB+\dd)});
+
+  % 示向度箭头（方向差小于 2δ）
+  \draw[->, blue!60!black, thick] (S1) -- ({-1.2+1.7*cos(\thA)},{1.7*sin(\thA)}) node[above right,font=\scriptsize] {$\theta_1$};
+  \draw[->, orange!70!black, thick] (S2) -- ({1.2+1.7*cos(\thB)},{1.7*sin(\thB)}) node[below right,font=\scriptsize] {$\theta_2$};
+
+  % 公共延伸方向
+  \draw[->, red!70!black, very thick] ({\R+1.2},0) -- ({\R+1.85},0) node[above,font=\scriptsize] {公共方向 $d$};
+
+  \fill (S1) circle (2pt) node[below left, font=\scriptsize] {$S_1$};
+  \fill (S2) circle (2pt) node[below right,font=\scriptsize] {$S_2$};
+\end{tikzpicture}
+\par\small (b) 方向差 $\Delta\theta<2\delta$：交会区域无界
+\end{minipage}

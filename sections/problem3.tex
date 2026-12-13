@@ -1,0 +1,284 @@
+\section{问题三：覆盖约束下的多源搜索与清除联合优化}
+\label{sec:q3}
+
+\textbf{问题三的核心是在完整搜索约束下联合安排扫描与清除。}本文首先设置覆盖整个目标区域的七个检测位置，再利用观测信息缩小各频道干扰源的可能位置范围，将后续检测与已发现源的清除共同纳入路线规划，并随任务完成情况更新访问次序。下面依次介绍保证搜索完整性的覆盖条件、由观测确定源位置的方法，以及减少移动和测量开销的联合执行策略。
+
+\subsection{全域覆盖与搜索完成条件}
+
+干扰源位于半径$1800\,\mathrm{m}$的圆域$\mathcal A$内，有效接收半径至少为$1000\,\mathrm{m}$。因此，以检测点为圆心、$1000\,\mathrm{m}$为半径的圆盘表示该点能够保证检测到的源位置范围。为覆盖整个源域，选取原点和半径$1150\,\mathrm{m}$圆周上的六个等角点：
+\begin{equation}
+ s_0=(0,0),\qquad
+ s_{j+1}=1150\bigl(\cos(j\pi/3),\sin(j\pi/3)\bigr),
+ \quad j=0,\ldots,5 .
+ \label{eq:q3-sites}
+\end{equation}
+图~\ref{fig:q3-coverage}展示了七点布局及其覆盖范围。中心点覆盖内侧圆域，六个圆周点补充覆盖外侧区域；相邻圆周点之间的角平分线给出了检验覆盖边界的关键位置。
+
+\begin{figure}[!htbp]
+ \centering
+ \includegraphics[width=.82\textwidth]{figures/q3_coverage_geometry.pdf}
+ \caption{七点检测布局与全域覆盖的几何关系。蓝色圆盘为各检测点的保证检测范围；$g_*$位于源域边界及相邻圆周点的角平分线上，其到最近检测点的距离约为$988.51\,\mathrm{m}$。}
+ \label{fig:q3-coverage}
+\end{figure}
+
+对于距原点不超过$1000\,\mathrm{m}$的任意源，中心点$s_0$即可接收其信号。对于极径$\rho\in[1000,1800]$的源，最近圆周检测点与其极角相差至多$30^\circ$。由余弦定理，两点距离满足
+\begin{equation}
+ d^2\le \rho^2+1150^2-2300\rho\cos(\pi/6).
+ \label{eq:q3-ring-cover}
+\end{equation}
+右端是关于$\rho$的凸二次函数，在该区间上的最大值取于端点。比较两端可得最大距离约为$988.51\,\mathrm{m}$，小于最小有效接收半径$1000\,\mathrm{m}$。因此，\textbf{七个保证检测圆盘的并集覆盖$\mathcal A$}，在七点逐频道检测即可发现区域内的全部干扰源。
+
+随着观测积累，未知源的可能位置范围逐渐缩小，后续检测位置可在满足覆盖约束的条件下调整。记$P_c$为频道$c$的源位置可行域，$J$为尚未访问的检测点下标集合，所有尚未发现频道的可能位置并集为
+\begin{equation}
+ U=\bigcup_{c\,\text{尚未发现}}P_c .
+\end{equation}
+以$\underline B(s,1000)$表示保证检测圆盘的保守内近似，后续检测点满足
+\begin{equation}
+ U\subseteq\bigcup_{j\in J}\underline B(s_j,1000).
+ \label{eq:q3-cover-invariant}
+\end{equation}
+式~\eqref{eq:q3-cover-invariant}将未知源的搜索范围与后续检测任务联系起来。各频道的检测记录分别维护，已知源的清除与未知频道的检测分别更新对应状态。检测点的移动或删减以调整后的圆盘并集仍覆盖$U$为约束，从而在保持搜索完整性的同时，为缩短路线提供空间。
+
+\textbf{任务完成需同时满足源搜索结束与已发现源全部清除。}搜索结束有两种情形：已发现16个不同频道的源，达到题设数量上界；或已完成剩余区域的逐频道覆盖检测，使所有尚未发现频道的可行域为空。结合各已发现源的成功清除记录，即可判定任务完成。
+
+\subsection{观测约束与目标位置估计}
+
+本节首先利用检测与清除反馈构造频道$c$的位置可行域$P_c$，即与已有观测相容的全部源位置；随后用代表点$z_c$描述目标的位置，用覆盖半径$r_c$刻画定位范围，为后续移动和清除提供依据。初始取$P_c=\mathcal A$，每获得一次反馈，便将其转化为几何约束并更新$P_c$。这一处理采用有界误差下的集合成员估计方法\cite{jaulin1993}。
+
+有信号、无信号与光学清除失败分别提供方向、接收距离和近距离排除约束，图~\ref{fig:q3-feasible-updates}展示了三类反馈对可行域的作用。在检测点$p$收到示向度$\theta$时，源位于测向误差带内，且距$p$不超过最大有效接收半径$1500\,\mathrm m$，因此
+\begin{equation}
+ P_c\leftarrow P_c\cap H(p,\theta,\varepsilon)\cap B(p,1500).
+ \label{eq:q3-positive}
+\end{equation}
+其中$H$为式~\eqref{eq:sector}定义的角度区域。题设测向误差为$1^\circ$，两位小数读数的舍入误差至多$0.005^\circ$，再加$0.0001^\circ$的数值裕量，取$\varepsilon=1.0051^\circ$。
+
+在$n$处无信号时，全向源满足$\lVert G-n\rVert>R\ge1000$，因而可从$P_c$中排除以$n$为圆心、$1000\,\mathrm m$为半径的圆盘。进一步记有信号和无信号的位置集合为$S_c^+$与$S_c^-$。同一源的接收半径$R$固定，对任意$s\in S_c^+$和$n\in S_c^-$均有
+\begin{equation}
+ \lVert G-s\rVert\le R<\lVert G-n\rVert
+ \quad\Longrightarrow\quad
+ 2(n-s)^{\mathsf T}G<\lVert n\rVert^2-\lVert s\rVert^2 .
+ \label{eq:q3-radius-order}
+\end{equation}
+这给出垂直平分线靠近$s$一侧的半平面约束，可与圆盘排除共同收缩$P_c$。每次新增观测均与已有的异类观测配对，以利用接收距离之间的次序关系。
+
+在$q$处光学清除失败，说明该频道的待清除源位于$20\,\mathrm m$清除范围之外，故更新为$P_c\leftarrow P_c\setminus B(q,20)$。上述三类约束逐次累积，形成与全部反馈相容的位置集合。圆盘离散化遵循式~\eqref{eq:disk-approximations}的包含关系，并保留交集产生的各连通分量与孔洞。
+
+\begin{figure}[!htbp]
+ \centering
+ \includegraphics[width=\textwidth]{figures/q3_feasible_updates.pdf}
+ \caption{三类反馈对位置可行域的收缩作用。黑色边界表示更新前的可行域，蓝色为保留部分，浅橙色为排除部分。各图为独立的局部几何示例；(a)展示测向误差带，(b)展示无信号圆盘排除，(c)展示清除失败产生的局部孔洞，坐标尺度分别标注。}
+ \label{fig:q3-feasible-updates}
+\end{figure}
+
+得到$P_c$后，还需将区域信息转化为便于路线规划的位置和尺度。由于可行域可能狭长或包含多个分量，本文先根据已有观测为候选位置赋予相容性权重，再以加权距离和最小为准则选取代表点。当已有有信号观测且覆盖半径大于$40\,\mathrm m$时，在$P_c$内选取至多128个低差异样本$g_i$。对候选位置$g$，与观测相容的接收半径区间上下界为
+\begin{equation}
+ \begin{aligned}
+ \ell(g)&=\max\!\left\{1000,\max_{s\in S_c^+}\lVert s-g\rVert\right\},\\
+ h(g)&=\min\!\left(\{1500\}\cup\{\lVert n-g\rVert:n\in S_c^-\}\right).
+ \end{aligned}
+ \label{eq:q3-radius-interval}
+\end{equation}
+令$w(g)=[h(g)-\ell(g)]_+$。区间越长，说明该位置可与越多接收半径取值相容，因此在代表点计算中赋予更高权重。可行域的边界仍由前述观测约束确定。
+
+代表点取加权距离和$\sum_iw_i\lVert z-g_i\rVert$的近似最小点，以八次正则化Weiszfeld迭代计算\cite{weiszfeld1937}；域外结果投至有效样本，权重不足时采用几何代表点。
+
+在代表点确定后，由完整可行域的凸包顶点计算覆盖半径
+\begin{equation}
+ r_c=\max_{v\in\operatorname{vert}(\conv P_c)}\lVert v-z_c\rVert,
+ \qquad P_c\subseteq B(z_c,r_c).
+ \label{eq:q3-hard-radius}
+\end{equation}
+由此，$z_c$用于确定接近方向和路线位置，$r_c$用于判断定位范围是否足以支持清除。当$r_c<19.99\,\mathrm m$时，$P_c$已完全位于以$z_c$为中心的光学清除范围内；还可将清除位置向机器狗当前位置平移至多$19.99-r_c$米。由三角不等式，平移后到$P_c$内任意位置的距离仍小于$20\,\mathrm m$，从而在保证清除范围覆盖的同时减少移动距离。
+
+\subsection{扫描、定位与清除的联合执行}
+
+\textbf{执行策略采用“规划一项、执行一项、反馈后重排”的滚动循环。}算法在每轮决策中生成当前任务集并规划访问次序，只执行排在首位的任务；任务结束后，再以机器狗的实际位置和最新观测重新决策。以下分别说明滚动路线规划、扫描与频道安排，以及单源清除和信息复用。
+
+\subsubsection{滚动任务规划与路线更新}
+
+第$t$轮将剩余检测点和全部已发现未清除源的代表点组成任务集$\mathcal T_t$，位置记为$x_i$。两类任务共同参与排序：前者用于继续搜索未知源，后者用于接近并清除已发现源。给定当前位置$q_t$和访问次序$\pi$，参考路长为
+\begin{equation}
+ L_t(\pi)=\lVert x_{\pi_1}-q_t\rVert
+ +\sum_{k=1}^{|\mathcal T_t|-1}\lVert x_{\pi_{k+1}}-x_{\pi_k}\rVert .
+ \label{eq:q3-open-route}
+\end{equation}
+任务可在最后一个访问位置结束，故采用开放路线。规划阶段以式~\eqref{eq:q3-open-route}计算移动费用；测量次数和清除位置随观测更新，在执行相应任务时确定。
+
+初始路线采用多起点最近邻法：从距当前位置最近的至多$m$个任务分别开始，每次接续距离当前末端最近的未访问任务。不同起点可形成不同的初始次序；随后对每条路线联合使用2-opt反转与单任务移位，修正逐点选择造成的绕行。
+
+\textbf{2-opt反转改变一段任务的访问方向。}设当前路线的一段为$a\to b\to\cdots\to c\to d$，反转$b$至$c$后变为$a\to c\to\cdots\to b\to d$。由于欧氏距离具有对称性，该段内部各边的长度保持不变，只需比较首、尾连接边。以$d(a,b)=\lVert a-b\rVert$记距离，反转的路长节省为
+\begin{equation}
+ \Delta_{\mathrm{2opt}}
+ =d(a,b)+d(c,d)-d(a,c)-d(b,d).
+\end{equation}
+当反转段延伸至路线末端时，仅比较与前驱相连的一条边。该操作能消除交叉连接，也能改善访问方向不合适带来的绕行\cite{croes1958}。
+
+图~\ref{fig:q3-local-moves}(a)--(b)中，反转$A,B$消除两条对角连接的交叉，路长由1531.37米缩短至1200.00米，减少331.37米。
+
+\textbf{单任务移位调整一个任务在整条路线中的位置。}若任务$v$原位于$a,b$之间，将其移出可节省$d(a,v)+d(v,b)-d(a,b)$；把$v$插入$u,w$之间则增加$d(u,v)+d(v,w)-d(u,w)$。因此，移位的净收益为
+\begin{equation}
+ \begin{split}
+ \Delta_{\mathrm{relocate}}={}&d(a,v)+d(v,b)-d(a,b)\\
+ &-\bigl[d(u,v)+d(v,w)-d(u,w)\bigr].
+ \end{split}
+\end{equation}
+删除或插入位置在路线末端时，省去相应的后继连接项。枚举目标的插入位置，可将本应顺路处理的任务提前，避免在路线末尾折返。
+
+图~\ref{fig:q3-local-moves}(c)--(d)中，将末尾的$D$移至$Q,A$之间，使路长由1603.11米降至1212.31米，减少390.80米，说明无交叉路线也可通过调整单个任务减少折返。
+
+\begin{center}
+\begin{minipage}{\textwidth}
+ \centering
+ \includegraphics[width=\textwidth]{figures/q3_local_route_moves.pdf}
+ \captionof{figure}{两种局部改进的构造案例，坐标单位为米。上排通过2-opt反转消除交叉连接；下排通过单任务移位提前访问靠近起始路段的目标。星号表示当前位置，箭头表示访问次序。}
+ \label{fig:q3-local-moves}
+\end{minipage}
+\end{center}
+
+每轮比较两类操作的路长收益，采用收益最大且超过数值容差的变换，并在更新后的路线上继续搜索，直至无法继续缩短路程或达到迭代预算。最后比较各初始路线的改进结果，保留最短者。
+
+访问次序确定后，还可利用未知区域$U$的收缩调整检测位置，进一步缩短同一条路线。对检测点$s_j$，记其前、后路线邻点为$a,b$，局部路长为
+\begin{equation}
+ \ell_j(s)=\lVert a-s\rVert+\lVert s-b\rVert .
+\end{equation}
+末端检测点仅计与前一任务相连的距离。取$s_j$在线段$ab$上的投影为期望位置$\widetilde s_j$，在
+$s_j(\lambda)=(1-\lambda)s_j+\lambda\widetilde s_j$、$\lambda\in[0,1]$中寻找满足覆盖要求的调整量。其他未来检测点尚未覆盖的区域为
+\begin{equation}
+ U_j=U\setminus\bigcup_{k\in J\setminus\{j\}}\underline B(s_k,1000),
+\end{equation}
+候选位置须满足$U_j\subseteq\underline B(s_j(\lambda),1000)$，并使相邻路长$\ell_j$减小。
+沿该线段通过二分试探寻找可行调整，并以$\Delta_{\mathrm{move}}$作为接受移动的路长节省门槛；每轮更新一个满足门槛的检测点。路线和检测点调整完成后，算法执行排在首位的任务。任务产生的新观测会改变$P_c$、$z_c$、$r_c$或剩余检测点，下一轮据此重新生成任务集。
+
+\subsubsection{扫描任务与频道安排}
+\label{sec:q3-feedback}
+
+算法首先在原点执行一次扫描，随后进入滚动决策循环。若首项任务为扫描点$s_j$，机器狗到达$s_j$后确定本次待测频道。该集合包括所有尚未发现且可行域非空的频道，以及满足$r_c>\tau_{\mathrm{scan}}$的已发现未清除频道。对后一类频道，若$P_c$到$s_j$的最短距离超过$1500\,\mathrm m$，则该点不可能收到其信号，故省去该次测量。发现的频道数达到16后，停止检测其余未知频道。
+
+测向机在任务开始时保留上一次测量所用的频道。若该频道属于本次待测集合，先测该频道；其余频道按编号依次测量。每次测量后，测向机停留在刚测量的频道，下一次测量频道发生变化时计一次切频。收到反馈后立即更新相应频道的$P_c$、$z_c$和$r_c$；新发现的频道随即加入待清除集合。完成待测集合后，扫描点$s_j$从剩余任务中移除。
+
+扫描任务还利用驶向下一任务的路段补充交会信息。完成$s$点扫描后，根据最新状态确定下一任务位置$b$，令$d=\lVert b-s\rVert$。对本站收到示向度且$r_c>\tau_{\mathrm{route}}$的活动频道，当仍有未来检测任务且$d>d_{\min}$时，在
+\begin{equation}
+ p=s+\frac{b-s}{d}\min\{d_{\max},\beta d\},
+ \qquad 0<\beta<1
+ \label{eq:q3-enroute-probe}
+\end{equation}
+停车补测。$d_{\max}$限制补测点距本站的距离，$\beta$控制其占下一路段的比例。在该点仅复测满足上述条件的活动频道。补测点位于原定行进方向上，新增费用包括无线电检测以及必要的频道切换。
+
+\subsubsection{单源清除与观测复用}
+
+若本轮选中清除任务，则根据覆盖半径$r_c$安排接近测量与光学清除。若$r_c>\tau_{\mathrm{app}}$且已有有信号观测，先通过侧向位移改善交会角。设最近的有信号检测点为$s^+$，$u$为$s^+$指向代表点$z_c$的单位向量，$v$为其垂直方向，构造两个候选点
+\begin{equation}
+ p_\pm=z_c-\alpha r_cu\pm hv,
+ \qquad 0<\alpha<1,\quad h>0.
+ \label{eq:q3-approach}
+\end{equation}
+其中$\alpha r_c$为沿视线的回退距离，$h$为侧向位移。选择距当前位置较近的候选点测量，再按7.2节的观测约束更新可行域。参数$\tau_{\mathrm{app}}$控制接近测量的触发范围，$\alpha$与$h$共同平衡新增路程和交会几何条件。
+
+覆盖半径降至触发阈值以内后，在代表点尝试清除；满足7.2节的覆盖半径条件时，进一步沿当前位置方向缩短清除路程。清除失败后，从$P_c$中排除以失败位置为圆心的$20\,\mathrm m$圆盘，并在该点测向，再根据更新后的区域继续定位。无线电返回近场反馈时，源位于当前点的$5\,\mathrm m$邻域，随即在同点、同频道执行光学清除。
+
+清除成功后移除该源任务，并利用当前位置$p$观测其他活动源。设$d=\lVert z_c-p\rVert$，$\phi$为可行域主轴与观测视线的夹角。以
+\begin{equation}
+ \widehat r_c(p)=\frac{d\tan\varepsilon}
+ {\max\{|\sin\phi|,\eta\}}
+ \label{eq:q3-post-clear-value}
+\end{equation}
+估计新测向对横向定位尺度的约束，其中$\varepsilon$采用7.2节的角度误差半宽，$\eta$为近共线情形的数值正则项。若
+\begin{equation}
+ r_c>\tau_{\mathrm{reuse}},\qquad
+ 0<d\le D_{\mathrm{reuse}},\qquad
+ \widehat r_c(p)<\gamma r_c,
+ \quad 0<\gamma<1,
+\end{equation}
+则在原地补测。$D_{\mathrm{reuse}}$限定候选目标距离，$\gamma$规定预期收缩比例。预测尺度用于衡量测量价值，清除范围仍由完整可行域的覆盖半径$r_c$确定。
+
+清除位置还可承担未知频道的扫描任务。在该点依次检测尚未发现的频道后，依据式~\eqref{eq:q3-cover-invariant}检查剩余检测点是否仍覆盖未知区域；若条件成立，便删去一个已被该位置替代的固定检测点。随后，算法从当前清除位置重新规划。
+
+图~\ref{fig:q3-feedback-example}给出一次重规划示例。机器狗位于$Q=(1000,0)$，剩余检测点为$s_1=(1150,0)$和$s_2=(575,995.93)$，另有一个待清除源$c$。此前在$(1050,-600)$处获得示向度$90.00^\circ$，此时$z_c\approx(1048.87,280.72)$，$r_c=880.72\,\mathrm m$，规划路线为$Q\to s_1\to z_c\to s_2$。
+
+在$Q$处获得新的$21.80^\circ$示向度后，代表点更新为$(1050.86,20.35)$，覆盖半径缩小至$12.87\,\mathrm m$。按原次序访问各任务的参考路长为1336.65米；重新规划得到$Q\to z_c\to s_1\to s_2$，参考路长为1305.99米。新观测使目标达到清除条件，算法因此先处理附近的源$c$，可少移动30.66米，约合6.13秒。
+
+\begin{center}
+\begin{minipage}{\textwidth}
+ \centering
+ \includegraphics[width=.85\textwidth]{figures/q3_feedback_replanning.pdf}
+ \captionof{figure}{新观测引起的任务重排，坐标单位为米。方形表示剩余检测点，圆点表示源代表位置。两图均采用更新后的代表位置：(a)沿用更新前的任务次序；(b)根据最新位置重新规划。插图放大当前位置附近的访问顺序。}
+ \label{fig:q3-feedback-example}
+\end{minipage}
+\end{center}
+
+\subsection{实验设计与结果分析}
+\label{sec:q3-experiments}
+
+\subsubsection{参数敏感度分析}
+\label{sec:q3-parameters}
+
+
+正式方法固定采用50米固定点复测阈值、40米清除后补测阈值、0.65预期收缩比例及6个路线初始起点，与三次正式测试运行的程序一致。为考察结果对参数取值的敏感程度，保持七点布局、其余参数与全部决策模块不变，每次仅改变一项参数。九组均使用种子40000至40199的相同200例，源配置与误差场逐例一致，且均完成全部目标。表~\ref{tab:q3-sensitivity}给出相对正式值的配对结果。
+
+\begin{table}[!htbp]
+ \centering\small
+ \caption{第三题参数敏感度的200例配对结果}
+ \label{tab:q3-sensitivity}
+ \setlength{\tabcolsep}{4pt}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ 参数 & 正式值 & 比较值 & 均值/(秒/源) & 增量/(秒/源)\\
+ \midrule
+ 固定点复测阈值/m &50&40&233.660&$+0.032$\\
+ 固定点复测阈值/m &50&60&233.572&$-0.055$\\
+ 清除后补测阈值/m &40&30&234.017&$+0.390$\\
+ 清除后补测阈值/m &40&50&233.377&$-0.251$\\
+ 预期收缩比例 &0.65&0.55&233.499&$-0.128$\\
+ 预期收缩比例 &0.65&0.75&233.713&$+0.085$\\
+ 路线初始起点数 &6&3&233.738&$+0.110$\\
+ 路线初始起点数 &6&9&233.403&$-0.225$\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+正式值的均值为233.628秒/源。八项变化的绝对增量均不超过0.390秒/源，占正式值的0.17\%以内，表明算法在所考察邻域内总体稳定。清除后补测阈值50米和预期收缩比例0.55分别减少0.251和0.128秒/源，差异较小，故保留正式测试所用参数。各项95\%配对bootstrap区间及完整统计见支撑材料。
+
+\subsubsection{沿途补测与检测点调整的消融分析}
+\label{sec:q3-ablation}
+
+四组均固定正式方法参数，在种子40000至40199的同一批200例上分别关闭沿途补测、检测点调整及两者，每组均完成200/200例。沿途补测仅指整站扫描后的行进测量；检测点调整仅指覆盖约束下的点位移动，各组保留单源接近测量、清除后补测、清除位置替代与冗余点删除，结果见图~\ref{fig:q3-ablation}。
+\begin{center}\begin{minipage}{\textwidth}
+ \centering
+ \includegraphics[width=.90\textwidth]{figures/q3_ablation_effect.pdf}
+ \captionof{figure}{第三题正式方法的配对消融，每组200例。点为相对完整方法的平均时间增量，线段为10000次案例级配对bootstrap的95\%区间；各行标注消融方案的平均时间。完整方法为233.628秒/源。}
+ \label{fig:q3-ablation}
+\end{minipage}\end{center}
+
+关闭沿途补测后平均增加3.783秒/源，区间为$[2.440,5.113]$；平均移动由11168.758米增至11513.127米，失败清除由2.230次增至2.975次，说明补充观测能够减少后续移动与试探。关闭检测点调整增加0.495秒/源，区间为$[-0.063,1.032]$，独立收益较弱。两项均关闭时增加4.886秒/源，区间为$[3.568,6.242]$。
+
+\subsubsection{最终方案的正式测试与多样本性能}
+\label{sec:q3-performance}
+
+以下三次正式测试均采用上述正式参数。正式测试按题目要求报告清除数$K$、每源平均时间$T/K$和程序运行时间（表~\ref{tab:q3-formal}）。$T$为模拟器累计计费时间，运行时间由正式记录的起止时间戳计算。
+\begin{table}[!htbp]
+ \centering\small
+ \caption{第三题正式方法的三次正式测试结果}
+ \label{tab:q3-formal}
+ \setlength{\tabcolsep}{4pt}
+ \begin{tabular}{@{}clrrr@{}}
+ \toprule
+ 次数 & 案例编码 & 清除源数 & 平均时间/$(\mathrm{s}/\text{源})$ & 运行时间/$\mathrm s$\\
+ \midrule
+ 1 & \texttt{EG6D-3W73-CGHW-D2ME} & 13 & 264.28 & 1.025\\
+ 2 & \texttt{J6S3-YQRP-WHZF-4YXV} & 15 & 222.91 & 1.386\\
+ 3 & \texttt{44HQ-JB2A-MEF3-UH44} & 11 & 225.93 & 1.097\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+\textbf{三次正式测试均达到完成条件，平均成绩为237.71秒/源。}另以200例本地测试评价不同源数、位置和接收半径下的表现。源数在10至16间均匀抽取，源位置按圆域面积均匀生成，频道无放回抽取，接收半径在1000至1500米内均匀生成，同点测向误差固定。正式方法在种子40000至40199的200例中全部清除，均值为233.63秒/源。
+
+\textbf{正式方法在200例中均清除全部源。}逐例计算$T_i/K_i$后等权平均为233.63秒/源，中位数231.37秒/源，标准差34.75秒/源，第10和第90百分位为190.83和284.51秒/源。图~\ref{fig:q3-source-count}按源总数分组，展示均值及其95\% bootstrap置信区间。
+\begin{center}\begin{minipage}{\textwidth}
+ \centering
+ \includegraphics[width=.90\textwidth]{figures/q3_time_by_source_count.pdf}
+ \captionof{figure}{200个本地完整案例中，每源平均定位清除时间随源总数的变化。折线连接各组均值，误差棒为均值的95\%组内bootstrap置信区间，括号内为该组样本量；区间不表示单个案例的成绩范围。}
+ \label{fig:q3-source-count}
+\end{minipage}\end{center}
+
+分组均值从10源时的281.53秒/源降至16源时的193.66秒/源，下降31.21\%。移动费用由205.93降至149.55秒/源，测量与切频由70.02降至38.56秒/源，成功清除费用为每源5秒。整局均值由2815.30秒增至3098.58秒，增幅10.06\%，说明扫描和跨区移动费用被更多目标分摊；16源时还会触发数量上界停止条件。

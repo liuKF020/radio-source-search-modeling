@@ -1,0 +1,41 @@
+% 保证接收候选区域 Q_safe 的三圆构造（示意图，误差角 δ 已放大以便观察）
+\usetikzlibrary{patterns}
+\begin{tikzpicture}[scale=1.0, >=stealth]
+  \def\Rm{3.0}     % Rmin 的示意长度
+  \def\dd{20}      % 放大的误差角（度）
+  \coordinate (O)  at (0,0);
+  \coordinate (Cp) at ({\Rm*cos(\dd)}, {\Rm*sin(\dd)});
+  \coordinate (Cm) at ({\Rm*cos(\dd)},{-\Rm*sin(\dd)});
+
+  % 首测角域 H_1（放大后的 ±δ 扇形）
+  \fill[orange!12] (O) -- ({4.3*cos(\dd)},{4.3*sin(\dd)}) -- ({4.3*cos(\dd)},{-4.3*sin(\dd)}) -- cycle;
+
+  % 三圆交集 Q_safe（clip 后用蓝色斜纹填充，橙色从斜纹间隙透出，显示 Q_safe ⊂ H_1）
+  \begin{scope}
+    \clip (O)  circle (\Rm);
+    \clip (Cp) circle (\Rm);
+    \clip (Cm) circle (\Rm);
+    \fill[pattern=north east lines, pattern color=blue!60!black] (-1,-2.2) rectangle (4.6,2.6);
+  \end{scope}
+
+  % 三个半径 Rmin 的圆
+  \draw[blue!60!black, thick]          (O)  circle (\Rm);
+  \draw[red!65!black, thick, dashed]   (Cp) circle (\Rm);
+  \draw[red!65!black, thick, dashed]   (Cm) circle (\Rm);
+
+  % 角域边界与首测方向
+  \draw[->, gray, thin] (-0.4,0) -- (4.2,0) node[above, gray, font=\scriptsize, pos=0.85] {首测方向};
+  \draw[gray, dashed] (O) -- ({4.3*cos(\dd)}, {4.3*sin(\dd)});
+  \draw[gray, dashed] (O) -- ({4.3*cos(\dd)},{-4.3*sin(\dd)});
+
+  % 半径标注
+  \draw[blue!60!black] (O) -- (\Rm,0) node[midway, above, font=\scriptsize] {$R_{\min}$};
+
+  % 圆心与标记
+  \fill (O)  circle (2pt)   node[below left,  font=\scriptsize] {$S_1$};
+  \fill (Cp) circle (1.6pt);
+  \fill (Cm) circle (1.6pt);
+  \node[red!65!black, font=\scriptsize, anchor=west] at ([shift={(0.15,0.25)}]Cp) {$R_{\min}u_\delta$};
+  \node[red!65!black, font=\scriptsize, anchor=west] at ([shift={(0.15,-0.25)}]Cm) {$R_{\min}u_{-\delta}$};
+  \node[blue!60!black, font=\scriptsize, fill=white, inner sep=1pt] at (1.05,0.95) {$\mathcal Q_{\rm safe}$};
+\end{tikzpicture}
