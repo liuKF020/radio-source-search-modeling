@@ -2,108 +2,153 @@
 
 > 2026 年全国大学生数学建模竞赛 B 题项目：在有界测向误差下，对无线电干扰源进行区域定位、观测点选择与机器人搜索清除。
 
-## 项目概览
+## 问题抽象
 
-题目由四个逐步扩展的问题组成：从单个干扰源的误差区域计算出发，进一步研究反馈观测点选择，并最终处理机器人对全向、定向干扰源的搜索与清除。
+项目研究的不是单次“猜坐标”，而是在不确定观测下维护一个包含真实干扰源的**可行区域**，再据此决定下一次观测或清除动作。
 
-| 问题 | 任务 | 主要方法 | 代码入口 |
-|---|---|---|---|
-| 问题一 | 根据带误差的方位角确定干扰源区域 | 半平面/扇形约束求交、边界交点枚举、凸包直径 | `support/solvers/q1_intersection.py`、`support/solvers/radio_locator/geometry.py` |
-| 问题二 | 选择第二观测点，缩小最坏定位误差 | 安全观测域、反馈角分区、最坏情形上下界搜索 | `support/solvers/q2_feedback_bounds.py` |
-| 问题三 | 搜索并清除全向干扰源 | 七点覆盖扫描、可行域更新、动态路径重规划 | `support/solvers/radio_search/q3.py` |
-| 问题四 | 搜索具有未知发射方向的干扰源 | 21 点认证扫描布局、方向状态更新、访问顺序重排 | `support/solvers/radio_search/q4.py` |
+统一设定包括：
 
-## 算法流程
+- 干扰源位于半径 1800 m 的圆形区域内；
+- 测向角存在约 ±1° 的有界误差；
+- 接收半径随干扰源而变化，局部模拟中取 1000–1500 m；
+- 问题四进一步允许干扰源只向一个半平面发射；
+- 机器人需要同时权衡定位精度、覆盖保证、行驶距离和操作次数。
 
-1. 将测向误差转化为几何可行域，而不是直接估计单个坐标点。
-2. 用可行域的直径或覆盖圆半径度量最坏定位误差。
-3. 在后续观测中，根据反馈持续收缩候选区域并更新搜索顺序。
-4. 将移动、扫描、清除和失败操作统一计入时间代价，比较不同策略。
-5. 对问题四的固定扫描布局生成覆盖证书，避免只依赖随机仿真说明有效性。
+局部模拟器采用统一时间代价：
 
-## 主要结果
+$$
+T=\frac{L}{5}+5M+S+5K+3F,
+$$
 
-| 项目 | 结果 | 材料来源 |
+其中 $L$ 为移动距离，$M$ 为观测次数，$S$ 为换频次数，$K$ 为成功清除数，$F$ 为失败清除次数。最终比较指标为平均每个干扰源的处理时间 $T/K$。
+
+## 建模主线
+
+```mermaid
+flowchart TD
+    A[带误差的方位观测] --> B[构造干扰源可行域]
+    B --> C[计算区域直径与最坏误差]
+    C --> D[选择下一观测位置]
+    D --> E[根据正负反馈更新可行域]
+    E --> F[联合规划扫描与清除路线]
+```
+
+四个问题沿同一条主线逐步增加难度：
+
+| 问题 | 核心问题 | 方法 |
+|---|---|---|
+| 问题一 | 有界测向误差下，干扰源可能在哪里 | 角域求交、凸包重建、区域直径与直径圆 |
+| 问题二 | 第二次观测应该放在哪里 | 安全观测域、反馈角分区、极小化最坏定位误差 |
+| 问题三 | 如何搜索多个全向干扰源 | 七点覆盖扫描、可行域递推、动态路径重规划 |
+| 问题四 | 发射方向未知时如何保证发现 | 21 点认证布局、方向状态更新、外圈路线重排 |
+
+## 问题一：区域定位
+
+一次方位观测 $(p_i,\theta_i)$ 将源位置约束在角域
+
+$$
+S_i=\left\{x:\left|\operatorname{angle}(x-p_i)-\theta_i\right|\leq\varepsilon\right\},
+$$
+
+多次观测后的可行域为 $\mathcal F=\bigcap_i S_i$。
+
+算法枚举所有角域边界射线的交点，筛除不满足全部观测约束的点，再对剩余点构造凸包。若各角域仍有共同的向前方向，则判定区域无界；否则遍历凸包顶点对得到
+
+$$
+D=\max_{u,v\in\mathcal F}\|u-v\|,
+$$
+
+并检查对应直径圆能否覆盖整个可行域。两个示例的区域直径分别为 34.9208 m 和 48.9413 m。
+
+核心实现：
+
+- [`geometry.py`](support/solvers/radio_locator/geometry.py)：角域求交、凸包、无界性与直径计算；
+- [`q1_intersection.py`](support/solvers/q1_intersection.py)：JSON 输入接口；
+- [`q1_case_a.json`](examples/q1_case_a.json) 与 [`q1_case_b.json`](examples/q1_case_b.json)：两组几何示例。
+
+## 问题二：反馈观测点选择
+
+第二观测点首先必须位于安全区域内，保证从该位置仍能接收到信号。对于候选位置 $q$，算法枚举所有可能的第二次反馈角，将首次可行域继续切分，并计算每个反馈分支的区域直径上界：
+
+$$
+q^*=\arg\min_{q\in\mathcal Q_{\mathrm{safe}}}
+\max_{\phi}\operatorname{diam}\bigl(\mathcal F_1\cap S(q,\phi)\bigr).
+$$
+
+实现中同时比较人工基线、解析候选点和多尺度网格搜索结果，并为最坏直径给出上界、下界见证点和覆盖圆半径。
+
+核心实现：[`q2_feedback_bounds.py`](support/solvers/q2_feedback_bounds.py)。
+
+## 问题三：全向干扰源搜索
+
+问题三将静态定位扩展为在线决策。中心点加六个环形点构成初始覆盖布局；每次观测后，对每个已发现频段维护独立可行域：
+
+- 收到方位角时，用角域和接收圆继续求交；
+- 未收到信号时，从候选区域中排除当前接收圆；
+- 可行域足够小时插入清除任务；
+- 每次状态变化后，重新优化扫描点与清除点的访问顺序。
+
+路线部分采用增量插入与局部改进，并通过“配对观测”和可行域形变提升定位效率。消融实验分别关闭这两个组件，比较其对平均时间的影响。
+
+主要实现：
+
+- [`core.py`](support/solvers/radio_search/core.py)：几何状态、代表点与开放路径；
+- [`strategy.py`](support/solvers/radio_search/strategy.py)：滚动搜索策略与可行域更新；
+- [`routing.py`](support/solvers/radio_search/routing.py)：任务插入和局部路径优化；
+- [`q3.py`](support/solvers/radio_search/q3.py)：最终参数及消融变体。
+
+## 问题四：定向干扰源搜索
+
+定向干扰源的“无信号”可能来自距离过远，也可能来自机器人位于发射方向背面，因此不能直接按全向模型排除圆形区域。
+
+项目采用“中心点 + 8 点内圈 + 12 点外圈”的 21 点布局，并用空间细分证书验证：目标区域内任意位置都能被若干观测点共同约束。搜索过程中同时维护位置可行域和方向状态，在进入外圈阶段后，根据当前已发现源的位置与清除收益重新排列剩余扫描点。
+
+主要实现：
+
+- [`directional_state.py`](support/solvers/radio_search/directional_state.py)：定向观测约束与状态更新；
+- [`coverage.py`](support/solvers/radio_search/coverage.py)：覆盖义务与证书账本；
+- [`outer_route.py`](support/solvers/radio_search/outer_route.py)：外圈扫描顺序重排；
+- [`q4.py`](support/solvers/radio_search/q4.py)：21 点策略、参数和执行逻辑；
+- [`q4_coverage_certificate.json`](support/certificates/q4/q4_coverage_certificate.json)：机器可检验的覆盖证书。
+
+证书在 1800 m 目标圆盘、1000 m 保证接收半径下通过精确整数距离、凸性、矩形包含和完整空间细分检查，共认证 5,916 个网格块、15,093 个搜索树节点。
+
+## 结果
+
+| 项目 | 结果 | 说明 |
 |---|---:|---|
-| 问题一：两组定位区域直径 | 34.9208 m；48.9413 m | `examples/q1_case_a.json`、`q1_case_b.json` |
-| 问题三：3 组正式测试平均耗时 | 237.71 s/源 | 比赛期间保存的汇总记录 |
-| 问题三：200 组本地测试 | 全部完成；233.63 s/源 | `support/data/B_Q3_Q4_v3/` |
-| 问题四：3 组正式测试平均耗时 | 475.57 s/源 | 比赛期间保存的汇总记录 |
-| 问题四：200 组本地测试 | 全部完成；457.79 s/源 | `support/data/B_Q4_Rebuild/` |
+| 问题一：两组定位区域直径 | 34.9208 m；48.9413 m | 几何示例 |
+| 问题三：3 组正式测试平均耗时 | 237.71 s/源 | 比赛期间汇总记录 |
+| 问题三：200 组本地测试 | 233.63 s/源，全部完成 | 留出场景 |
+| 问题四：3 组正式测试平均耗时 | 475.57 s/源 | 比赛期间汇总记录 |
+| 问题四：200 组本地测试 | 457.79 s/源，全部完成 | 留出场景 |
 
-本地结果的统一索引见 [`support/results/local_summary.csv`](support/results/local_summary.csv)。正式测试原始日志未随项目保留，因此只能报告当时记录的汇总值，不能由本仓库重新计算。
+本地结果索引见 [`local_summary.csv`](support/results/local_summary.csv)，完整实验记录位于 `support/data/`。
 
-问题四的 21 点布局还提供机器可检验的覆盖证书。在目标区域半径 1800 m、保证作用半径 1000 m 的条件下，证书通过精确整数距离、凸性、矩形包含与完整空间细分检查。
+## 结果图
 
-## 仓库结构
+- [问题三方法概览](figures/q3_method_overview.pdf)
+- [问题三可行域更新](figures/q3_feasible_updates.pdf)
+- [问题三反馈重规划](figures/q3_feedback_replanning.pdf)
+- [问题三消融实验](figures/q3_ablation_effect.pdf)
+- [问题三、四扫描布局](figures/q34_scan_layouts.pdf)
+- [问题四定向覆盖](figures/q4_direction_coverage.pdf)
+- [按干扰源数量统计的结果](figures/q34_by_source_count.pdf)
+
+## 代码结构
 
 | 路径 | 内容 |
 |---|---|
-| `examples/` | 可直接运行的问题一示例输入 |
-| `support/solvers/` | 问题一至问题四的核心算法实现 |
-| `support/experiments/` | 本地模拟器、批量实验和消融分析 |
-| `support/data/` | 问题三、四的归档 JSONL/CSV/JSON 数据 |
-| `support/results/` | 经过核对的结果索引 |
-| `support/certificates/` | 问题四扫描点配置与覆盖证书 |
-| `figures/` | 已导出的主要结果图 |
-| `tests/` | 不依赖官方服务器的轻量冒烟测试 |
+| `support/solvers/radio_locator/` | 问题一几何定位 |
+| `support/solvers/robot/geometry/` | 问题二多边形裁剪与覆盖圆 |
+| `support/solvers/radio_search/` | 问题三、四在线搜索策略 |
+| `support/experiments/` | 本地模拟器、消融实验和批量分析 |
+| `support/certificates/` | 问题四覆盖布局与证书 |
+| `support/data/` | 本地实验记录和统计结果 |
+| `figures/` | 已导出的结果图 |
 
-详细说明见 [`support/README.md`](support/README.md)。
+## 项目边界
 
-## 快速开始
+比赛官方模拟器和正式运行的原始 `.jlog` 未完整保留，因此正式成绩只能依据比赛期间的汇总记录报告。本地模拟器用于算法开发、消融比较和压力测试，不与官方环境完全等价。
 
-建议使用 Python 3.10 或更新版本，并在虚拟环境中安装依赖：
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### 运行问题一示例
-
-```bash
-python support/solvers/q1_intersection.py examples/q1_case_a.json
-python support/solvers/q1_intersection.py examples/q1_case_b.json
-```
-
-两个示例应分别得到约 34.9208 m 和 48.9413 m 的可行域直径。
-
-### 运行问题二快速测试
-
-```bash
-python support/solvers/q2_feedback_bounds.py --grid-steps 200 --search-angle-step 5 --verify-angle-step 2
-```
-
-这是低分辨率冒烟测试；完整默认精度计算量更大，可直接运行不带参数的脚本。
-
-### 验证问题四覆盖证书
-
-```bash
-python support/scripts/verify_q4_certificate.py
-```
-
-成功时输出 `"exact_integer_verification_passed": true`。证书包含 5,916 个认证网格块，完整验证树包含 15,093 个节点。
-
-### 运行全部冒烟测试
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-### 查看本地实验入口
-
-```bash
-python support/experiments/run.py --help
-python support/experiments/q1_monte_carlo.py --help
-```
-
-## 可复现范围
-
-- 可以复现问题一示例、问题二求解流程、问题三和问题四的本地模拟，以及问题四覆盖证书验证。
-- 可以检查仓库内归档的本地实验数据和汇总结果。
-- 比赛官方模拟器、正式运行的原始 `.jlog` 和部分早期输入没有完整保留，因此无法端到端重放正式服务器测试。
-- 本地模拟器用于开发、比较与压力测试，不应视为与官方环境完全等价。
-
-## AI 工具使用说明
-
-项目在辅助编程、调试和实验整理中使用了生成式 AI；模型设计、算法取舍、实验运行和结果核验由团队完成。详细说明见 [`support/AI工具使用详情.md`](support/AI工具使用详情.md)。
-
+代码运行环境为 Python 3.10 或更新版本，主要依赖 NumPy、SciPy 和 Shapely，版本见 [`requirements.txt`](requirements.txt)。

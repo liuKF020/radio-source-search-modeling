@@ -13,13 +13,12 @@
 | `run_q3.sh`, `run_q4.sh` | 连接相应模拟器时使用的 Bash 客户端入口 |
 | `AI工具使用详情.md` | 生成式 AI 使用披露 |
 
-## 环境与检查
+## 环境
 
 从仓库根目录执行：
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
 ```
 
 完整求解器与本地模拟实验需要安装 `requirements.txt` 中列出的 NumPy、SciPy 和 Shapely。
