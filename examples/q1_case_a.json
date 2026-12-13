@@ -1,0 +1,7 @@
+{
+  "error_deg": 1.0,
+  "observations": [
+    {"x": 0, "y": 0, "bearing_deg": 45},
+    {"x": 1000, "y": 0, "bearing_deg": 135}
+  ]
+}

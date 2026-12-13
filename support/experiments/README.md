@@ -20,5 +20,5 @@ python support/experiments/run.py --help
 python support/experiments/q1_monte_carlo.py --help
 ```
 
-归档数据位于 `support/data/`，当前保留的汇总材料位于 `support/results/`。旧提交说明中出现过的部分输出目录没有随 Overleaf 导出保留，因此本说明不把它们列为仓库现有内容。
+归档数据位于 `support/data/`，README 使用的本地结果索引位于 `support/results/local_summary.csv`。
 

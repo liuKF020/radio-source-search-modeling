@@ -5,22 +5,8 @@ __pycache__/
 .venv/
 venv/
 
-# LaTeX build products
-*.aux
-*.fdb_latexmk
-*.fls
-*.log
-*.out
-*.synctex.gz
-*.toc
-*.xdv
-/main.pdf
-
 # Editors and OS
 .DS_Store
 Thumbs.db
 .vscode/
-
-# Overleaf CLI metadata
-.olcli.json
 
