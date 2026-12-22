@@ -6,6 +6,15 @@
 
 **CUMCM 2026 — National Second Prize, team of three.** Radio-source localization and online search under bounded bearing error, combining feasible-region geometry, worst-case observation planning, and coverage-aware routing. On paired 200-case local evaluations, Q3 saves **7.92 s/source** over its baseline (95% bootstrap CI **[6.24, 9.56]**); Q4's `phase_route` saves **4.22 s/source** (**[2.48, 6.02]**). See the English overview for methods, code, and evaluation details.
 
+## 建模与核心代码
+
+| 问题 | 建模思路 | 核心实现 |
+|---|---|---|
+| Q1 区域定位 | 角域求交、凸包重建、区域直径与直径圆 | [几何定位](support/solvers/radio_locator/geometry.py) · [求解入口](support/solvers/q1_intersection.py) |
+| Q2 观测点选择 | 安全接收域、解析候选、最坏反馈优化 | [反馈边界算法](support/solvers/q2_feedback_bounds.py) · [几何工具](support/solvers/robot/geometry/) |
+| Q3 全向源搜索 | 七点覆盖布局、可行域递推、在线路径规划 | [搜索策略](support/solvers/radio_search/strategy.py) · [路径优化](support/solvers/radio_search/routing.py) · [参数与入口](support/solvers/radio_search/q3.py) |
+| Q4 定向源搜索 | 21 点覆盖认证、方向状态更新、外圈重排 | [方向推理](support/solvers/radio_search/directional_state.py) · [覆盖验证](support/solvers/radio_search/coverage.py) · [外圈规划](support/solvers/radio_search/outer_route.py) · [策略入口](support/solvers/radio_search/q4.py) |
+
 ## 问题抽象
 
 项目研究的不是单次“猜坐标”，而是在不确定观测下维护一个包含真实干扰源的**可行区域**，再据此决定下一次观测或清除动作。
@@ -37,24 +46,15 @@ flowchart TD
     E --> F[联合规划扫描与清除路线]
 ```
 
-四个问题沿同一条主线逐步增加难度：
-
-| 问题 | 核心问题 | 方法 |
-|---|---|---|
-| 问题一 | 有界测向误差下，干扰源可能在哪里 | 角域求交、凸包重建、区域直径与直径圆 |
-| 问题二 | 第二次观测应该放在哪里 | 安全观测域、反馈角分区、极小化最坏定位误差 |
-| 问题三 | 如何搜索多个全向干扰源 | 七点覆盖扫描、可行域递推、动态路径重规划 |
-| 问题四 | 发射方向未知时如何保证发现 | 21 点认证布局、方向状态更新、外圈路线重排 |
-
 ## 问题一：区域定位
 
 一次方位观测 $(p_i,\theta_i)$ 将源位置约束在角域
 
 $$
-S_i=\left\{x:\left|\operatorname{angle}(x-p_i)-\theta_i\right|\leq\varepsilon\right\},
+S_i=\left\{x:d_{\mathrm{ang}}(\arg(x-p_i),\theta_i)\leq\varepsilon\right\},
 $$
 
-多次观测后的可行域为 $\mathcal F=\bigcap_i S_i$。
+其中 $d_{\mathrm{ang}}$ 表示圆周上的最小角度差（处理跨越 0°/360° 的情况）。多次观测后的可行域为 $\mathcal F=\bigcap_i S_i$。
 
 算法枚举所有角域边界射线的交点，筛除不满足全部观测约束的点，再对剩余点构造凸包。若各角域仍有共同的向前方向，则判定区域无界；否则遍历凸包顶点对得到
 
@@ -62,7 +62,14 @@ $$
 D=\max_{u,v\in\mathcal F}\|u-v\|,
 $$
 
-并检查对应直径圆能否覆盖整个可行域。两个示例的区域直径分别为 34.9208 m 和 48.9413 m。
+并检查以最远顶点对为直径的圆能否覆盖整个可行域。对于并列最远点对，程序逐一检验相应直径圆。
+
+| 几何示例 | 区域直径 | 是否存在覆盖全域的直径圆 |
+|---|---:|---|
+| [示例 A](examples/q1_case_a.json) | 34.9208 m | 是 |
+| [示例 B](examples/q1_case_b.json) | 48.9413 m | 否 |
+
+两组示例表明，**最大点间距离的一半并不总是足够的覆盖半径**；因此求出区域直径后，还必须检查直径圆的覆盖性。
 
 核心实现：
 
@@ -72,14 +79,31 @@ $$
 
 ## 问题二：反馈观测点选择
 
-第二观测点首先必须位于安全区域内，保证从该位置仍能接收到信号。对于候选位置 $q$，算法枚举所有可能的第二次反馈角，将首次可行域继续切分，并计算每个反馈分支的区域直径上界：
+第二观测点既要保证再次接收信号，又要改善双站交会几何。方法分为三步：
+
+1. 构造保证接收的安全区域，避免机器人移动后丢失未知接收半径的信号。
+2. 在线性化的双站测向几何中生成解析候选点，平衡前向与侧向移动距离。
+3. 对全部可能的方位反馈进行角度分箱并扩张边界，计算保守的后验直径上界；同时考虑近场反馈（直径不超过 10 m）。
+
+目标是在安全区域内尽量减小最不利反馈后的定位直径：
 
 $$
-q^*=\arg\min_{q\in\mathcal Q_{\mathrm{safe}}}
-\max_{\phi}\operatorname{diam}\bigl(\mathcal F_1\cap S(q,\phi)\bigr).
+\min_{q\in\mathcal Q_{\mathrm{safe}},\,q\ne 0} J_D(q),\qquad
+J_D(q)=\sup_{z:C_z(q)\ne\varnothing}\mathrm{diam}(C_z(q)).
 $$
 
-实现中同时比较人工基线、解析候选点和多尺度网格搜索结果，并为最坏直径给出上界、下界见证点和覆盖圆半径。
+其中 $C_z(q)$ 是在位置 $q$ 收到反馈 $z$ 后的可行域，$\mathrm{diam}$ 表示集合直径。实现比较预设点、解析候选点及多尺度网格候选，给出最坏直径的上界与下界见证，不声称连续位置空间上的全局最优。
+
+比赛期间归档的全反馈计算结果如下。首点为原点、首次测向方向为横轴；每行两种方案的移动距离相同。直径区间为最坏后验直径的**确定性下界与上界**（向外取整），不是统计置信区间。
+
+| 移动距离 (m) | 预设观测点 (m) | 预设点直径界 (m) | 解析观测点 (m) | 解析点直径界 (m) |
+|---:|---|---:|---|---:|
+| 360.56 | (300, 200) | [395.09, 400.98] | (126.35, 337.69) | [325.86, 330.81] |
+| 583.10 | (500, 300) | [241.59, 245.39] | (316.12, 489.97) | [210.37, 213.66] |
+| 824.62 | (800, 200) | [213.65, 216.55] | (590.73, 575.36) | [143.40, 145.61] |
+| 905.54 | (900, 100) | [282.94, 286.45] | (693.61, 582.16) | [127.31, 129.24] |
+
+四组比较中，解析候选的最坏直径上界均低于对应预设点的下界，说明在相同移动距离下，改进交会几何可以降低最坏定位误差。上述数值沿用原有分析记录，并非新增实验。
 
 核心实现：[`q2_feedback_bounds.py`](support/solvers/q2_feedback_bounds.py)。
 
@@ -127,7 +151,7 @@ $$
 | Q4 | holdout_200 | `release` | 462.01 | 459.40 | 2.60 | [1.46, 3.84] | 149/1/50 |
 | Q4 | holdout_200 | `phase_route` | 462.01 | **457.79** | **4.22** | [2.48, 6.02] | 152/1/47 |
 
-Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对 `release` 另节省 1.62 秒/源，未校正 95% 区间为 [0.32, 2.98]。策略名保留归档原名，避免把不同实验版本混为一谈。
+Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对 `release` 另节省 1.62 秒/源，未校正 95% 区间为 [0.32, 2.98]。策略名保留归档原名；当前求解器使用 `final` 等配置名，不能仅凭名称认定与历史对照配置完全相同。
 
 区间由同场景差值进行 10,000 次配对 bootstrap 得到，未做多重比较或策略选择校正。
 
@@ -135,7 +159,6 @@ Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对
 
 | 其他结果 | 数值 | 来源说明 |
 |---|---:|---|
-| Q1 两组几何示例直径 | 34.9208 m；48.9413 m | `examples/` 中两组输入 |
 | Q3 三组正式测试平均耗时 | 237.71 s/源 | 比赛期间汇总值；原始日志缺失，不可复算 |
 | Q4 三组正式测试平均耗时 | 475.57 s/源 | 比赛期间汇总值；原始日志缺失，不可复算 |
 
@@ -148,25 +171,23 @@ Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对
 ![问题三、四扫描布局 / Q3 and Q4 scan layouts](figures/q34_scan_layouts.png)
 
 - [问题三方法概览](figures/q3_method_overview.pdf)
+- [问题三覆盖几何](figures/q3_coverage_geometry.pdf)
 - [问题三可行域更新](figures/q3_feasible_updates.pdf)
 - [问题三反馈重规划](figures/q3_feedback_replanning.pdf)
+- [问题三局部路径优化](figures/q3_local_route_moves.pdf)
 - [问题三消融实验](figures/q3_ablation_effect.pdf)
 - [问题三、四扫描布局](figures/q34_scan_layouts.pdf)
 - [问题四定向覆盖](figures/q4_direction_coverage.pdf)
+- [问题四负反馈几何](figures/q4_negative_geometry.pdf)
 - [按干扰源数量统计的结果](figures/q34_by_source_count.pdf)
 
-## 代码结构
+## 其他项目材料
 
 | 路径 | 内容 |
 |---|---|
-| `support/solvers/radio_locator/` | 问题一几何定位 |
-| `support/solvers/robot/geometry/` | 问题二多边形裁剪与覆盖圆 |
-| `support/solvers/radio_search/` | 问题三、四在线搜索策略 |
-| `support/experiments/` | 本地模拟器、消融实验和批量分析 |
-| `support/certificates/` | 问题四覆盖布局与证书 |
-| `support/data/` | 本地实验记录和统计结果 |
-| `figures/` | 已导出的结果图 |
-| `support/AI工具使用详情.md` | AI 使用说明（依据原项目披露整理） |
-
-[阅读 AI 使用说明](support/AI工具使用详情.md)。
+| [support/experiments/](support/experiments/) | 本地模拟器、消融实验和批量分析 |
+| [support/certificates/](support/certificates/) | 问题四覆盖布局与证书 |
+| [support/data/](support/data/) | 本地实验记录和统计结果 |
+| [figures/](figures/) | 已导出的结果图 |
+| [AI 使用说明](support/AI工具使用详情.md) | 依据原项目披露整理 |
 
