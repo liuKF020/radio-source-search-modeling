@@ -1,12 +1,10 @@
 # 无线电干扰源定位与搜索
 
-> 2026 年全国大学生数学建模竞赛 B 题项目：在有界测向误差下，对无线电干扰源进行区域定位、观测点选择与机器人搜索清除。
+> 2026 年全国大学生数学建模竞赛（CUMCM）B 题项目，**全国二等奖**（三人团队）。
 
 **[English overview and code guide](README.en.md)**
 
-Radio-source localization and online search under bounded bearing error. This team project combines feasible-region geometry, worst-case observation planning, and coverage-aware routing. On paired 200-case local evaluations, Q3 saves **7.92 s/source** over its baseline (95% bootstrap CI **[6.24, 9.56]**); Q4's `phase_route` saves **4.22 s/source** (**[2.48, 6.02]**). These are unadjusted comparisons on archived evaluation sets, not a claim of untouched final-test performance. See the English overview for methods, strategy names, and evaluation context.
-
-本仓库整理团队项目成果。
+**CUMCM 2026 — National Second Prize, team of three.** Radio-source localization and online search under bounded bearing error, combining feasible-region geometry, worst-case observation planning, and coverage-aware routing. On paired 200-case local evaluations, Q3 saves **7.92 s/source** over its baseline (95% bootstrap CI **[6.24, 9.56]**); Q4's `phase_route` saves **4.22 s/source** (**[2.48, 6.02]**). See the English overview for methods, code, and evaluation details.
 
 ## 问题抽象
 
@@ -131,9 +129,9 @@ $$
 
 Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对 `release` 另节省 1.62 秒/源，未校正 95% 区间为 [0.32, 2.98]。策略名保留归档原名，避免把不同实验版本混为一谈。
 
-**开发记录与评估记录分开保存，但当前材料不足以确认所有参数均在查看评估结果前冻结。** Q3 的 `old200` 是旧案例/回归记录；Q4 另有 24 个开发场景的候选比较。表中采用归档名称含 `holdout` 的 200 例结果，这些场景也用于后续消融或敏感性分析，因而不宣称是从未参与模型选择的最终测试集。
+区间由同场景差值进行 10,000 次配对 bootstrap 得到，未做多重比较或策略选择校正。
 
-区间由同场景差值进行 10,000 次配对 bootstrap 得到，均未做多重比较或策略选择校正。结果支持这些归档场景上的平均耗时改善，不能直接推广为对任意环境的性能保证。
+开发与评估案例分开归档；评估集其后也用于消融或敏感性分析，因此不视为严格盲测集，结论限于这些归档场景。
 
 | 其他结果 | 数值 | 来源说明 |
 |---|---:|---|

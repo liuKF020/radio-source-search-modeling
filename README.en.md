@@ -1,6 +1,6 @@
 # Radio-source localization and search
 
-A team project for Problem B of the 2026 China Undergraduate Mathematical Contest in Modeling. [中文介绍](README.md)
+A team project for Problem B of the 2026 China Undergraduate Mathematical Contest in Modeling (CUMCM) — **National Second Prize**, team of three. [中文介绍](README.md)
 
 The project studies how a mobile robot can locate and clear radio interference sources when bearings have bounded error and signal visibility is uncertain. Its central representation is a feasible region for each source, updated after every observation. Geometry, observation planning, and route planning build on that representation.
 
@@ -37,9 +37,9 @@ Each comparison uses 200 matched scenarios, with identical source configurations
 
 For Q4, `phase_route` adds outer-ring route reordering to `release`. Its incremental saving is 1.62 s/source, with an unadjusted 95% CI of [0.32, 2.98]. Strategy labels follow the archived records and are not interchangeable across experiment versions.
 
-**Development and evaluation records are stored separately, but the archive does not establish that all parameters were frozen before the evaluation results were inspected.** Q3 has a separate 200-case historical/regression set; Q4 includes candidate comparisons on 24 development scenarios. The 200-case sets named `holdout` were also used for later ablation or sensitivity analyses. They should not be interpreted as untouched final test sets.
+Intervals use 10,000 paired bootstrap resamples of per-scenario differences, without adjustment for multiple comparisons or strategy selection.
 
-Intervals use 10,000 paired bootstrap resamples of per-scenario differences. They are not adjusted for multiple comparisons or strategy selection. They support lower mean cost on these archived scenarios, rather than a general performance guarantee.
+Development and evaluation scenarios are archived separately; the evaluation sets were subsequently used for ablation or sensitivity analyses, so they are not treated as strictly blind test sets and conclusions are limited to these archived scenarios.
 
 The Q4 saving of 2.956 s/source in the older `B_Q3_Q4_v3` summary belongs to a different comparison (454.76 → 451.80); it is not mixed with the rebuilt Q4 results above. See the [data guide](support/data/README.md) and [paired result table](support/results/paired_comparison.csv).
 
@@ -51,4 +51,4 @@ Other recorded results: Q1's two constructed examples yield diameters of 34.9208
 - [Geometric search state](support/solvers/radio_search/core.py) and [local simulator](support/experiments/simulator.py).
 - [Q4 coverage ledger](support/solvers/radio_search/coverage.py) and [exact certificate verifier](support/solvers/radio_search/certificate.py). The certificate covers the 1,800 m target disk using a 1,000 m reception radius, with 5,916 certified boxes and 15,093 subdivision-tree nodes.
 - [Archived data guide](support/data/README.md), [Q3 ablation figure](figures/q3_ablation_effect.pdf), and [results by source count](figures/q34_by_source_count.pdf).
-- [AI-use disclosure](support/AI工具使用详情.md), retained from the project's disclosure in a condensed form. Generative AI assisted programming, candidate exploration, and experiment organization; the team made modeling decisions and checked results.
+- [AI-use disclosure](support/AI工具使用详情.md), condensed from the project's original disclosure. Generative AI assisted programming, candidate exploration, experiment organization, result analysis, and drafting the initial competition paper; the team made modeling decisions, checked results, and revised the draft.
