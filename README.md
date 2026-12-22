@@ -51,7 +51,7 @@ flowchart TD
 一次方位观测 $(p_i,\theta_i)$ 将源位置约束在角域
 
 $$
-S_i=\left\{x:d_{\mathrm{ang}}(\arg(x-p_i),\theta_i)\leq\varepsilon\right\},
+S_i=\lbrace x:d_{\mathrm{ang}}(\arg(x-p_i),\theta_i)\leq\varepsilon\rbrace,
 $$
 
 其中 $d_{\mathrm{ang}}$ 表示圆周上的最小角度差（处理跨越 0°/360° 的情况）。多次观测后的可行域为 $\mathcal F=\bigcap_i S_i$。
