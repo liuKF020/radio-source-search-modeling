@@ -75,6 +75,8 @@ The Q4 saving of 2.956 s/source in the older `B_Q3_Q4_v3` summary belongs to a d
 
 Competition-time summaries report 237.71 s/source for Q3 and 475.57 s/source for Q4, each over three official runs. The original official logs are unavailable, so those aggregates cannot be recomputed from this archive.
 
+A separate [historical summary](support/results/archived_rehearsal_summary.csv) records one complete 16-source simulator rehearsal before the official test for each problem: 178.68 s/source for Q3 and 347.54 s/source for Q4, with all 16 sources cleared in both runs. These single-scenario records provide context only; they are neither official results nor part of the 200-case paired evaluation.
+
 ## Code and evidence
 
 - [Geometric search state](support/solvers/radio_search/core.py) and [local simulator](support/experiments/simulator.py).

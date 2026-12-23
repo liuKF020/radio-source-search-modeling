@@ -13,6 +13,10 @@ README 的 95% 区间为 10,000 次按案例重采样的配对 bootstrap 百分�
 
 These are paired local-simulator comparisons, not official competition runs. Confidence intervals are unadjusted for multiple comparisons and model selection.
 
+## 单次历史演练
+
+[`archived_rehearsal_summary.csv`](../results/archived_rehearsal_summary.csv) 保留了 Q3 和 Q4 在正式测试前各一局 16 源完整模拟器演练的汇总值。两局均清除 16/16 个源，但每问只有一个场景，原始逐动作日志也未归档；因此只作历史上下文，不用于配对改进、置信区间或正式成绩的证据。
+
 ## 开发、回归与评估
 
 - Q3 `q3_old200`：种子 21000–21199，旧案例/回归记录。目录名本身不足以证明它是唯一调参集。

@@ -1,0 +1,3 @@
+problem,record_type,cases,sources,cleared_sources,completion_rate,total_seconds,seconds_per_source,note
+Q3,pre_official_test_rehearsal,1,16,16,1.0,2858.825692,178.67660575,"Single archived simulator rehearsal before the official test; historical context only"
+Q4,pre_official_test_rehearsal,1,16,16,1.0,5560.571304,347.5357065,"Single archived simulator rehearsal before the official test; historical context only"

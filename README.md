@@ -161,8 +161,10 @@ Q4 的 `phase_route` 在 `release` 基础上增加外圈路线重排；它相对
 |---|---:|---|
 | Q3 三组正式测试平均耗时 | 237.71 s/源 | 比赛期间汇总值；原始日志缺失，不可复算 |
 | Q4 三组正式测试平均耗时 | 475.57 s/源 | 比赛期间汇总值；原始日志缺失，不可复算 |
+| Q3 正式测试前 16 源完整演练 | 178.68 s/源 | 单次模拟器演练，清除 16/16；仅作历史记录 |
+| Q4 正式测试前 16 源完整演练 | 347.54 s/源 | 单次模拟器演练，清除 16/16；仅作历史记录 |
 
-配对结果与数据来源见 [`paired_comparison.csv`](support/results/paired_comparison.csv) 和[数据说明](support/data/README.md)。Q4 旧版汇总中的 2.956 秒对应另一组 454.76→451.80 的比较，不用于上表。
+配对结果与数据来源见 [`paired_comparison.csv`](support/results/paired_comparison.csv) 和[数据说明](support/data/README.md)；两条演练原始汇总见 [`archived_rehearsal_summary.csv`](support/results/archived_rehearsal_summary.csv)。Q4 旧版汇总中的 2.956 秒对应另一组 454.76→451.80 的比较，不用于上表。
 
 ## 结果图
 
