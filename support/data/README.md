@@ -13,9 +13,16 @@ README 的 95% 区间为 10,000 次按案例重采样的配对 bootstrap 百分�
 
 These are paired local-simulator comparisons, not official competition runs. Confidence intervals are unadjusted for multiple comparisons and model selection.
 
-## 单次历史演练
+## 历史测试与演练 / Historical test and rehearsal summaries
 
-[`archived_rehearsal_summary.csv`](../results/archived_rehearsal_summary.csv) 保留了 Q3 和 Q4 在正式测试前各一局 16 源完整模拟器演练的汇总值。两局均清除 16/16 个源，但每问只有一个场景，原始逐动作日志也未归档；因此只作历史上下文，不用于配对改进、置信区间或正式成绩的证据。
+| 记录 / Record | Q3 (s/source) | Q4 (s/source) |
+|---|---:|---:|
+| 三组正式测试平均耗时 / Mean over three official runs | 237.71 | 475.57 |
+| 正式测试前 16 源单次完整模拟演练 / Single 16-source simulator rehearsal | 178.68 | 347.54 |
+
+正式测试数值来自比赛期间汇总记录，原始日志未保留，因此不可由本仓库复算。[`archived_rehearsal_summary.csv`](../results/archived_rehearsal_summary.csv) 保存两条演练汇总；两局均清除 16/16 个源，但每问只有一个场景，原始逐动作日志未归档。这些历史记录不属于 200 例配对评估。
+
+The official-run aggregates cannot be recomputed because the original logs are unavailable. Both single-scenario rehearsals cleared all 16 sources; these are historical local-simulator records, not official results or part of the 200-case paired evaluation.
 
 ## 开发、回归与评估
 
@@ -25,6 +32,10 @@ These are paired local-simulator comparisons, not official competition runs. Con
 - `holdout` 是原始归档命名。200 例场景也出现在后续消融或参数敏感性分析中；现有材料无法证明它们在所有方案决策中都保持未使用。
 
 Development and evaluation records have distinct scenario seeds, but that alone does not prove a strictly untouched holdout protocol. The archive does not establish the full chronology of parameter freezing and result inspection.
+
+历史配对结果沿用 `baseline`、`release`、`phase_route` 等原始策略名称；当前求解器使用 `final` 等配置名。不能仅凭名称认定当前配置与历史对照策略完全相同。
+
+Historical comparisons retain the original strategy labels. Current solver configuration names such as `final` do not by themselves establish an exact match to those historical configurations.
 
 ## 为什么有三种 Q4 节省量
 
