@@ -21,7 +21,7 @@ $$
 T=L/5+5M+S+5K+3F,
 $$
 
-where $L$ is travel distance, $M$ the number of observations, $S$ channel switches, $K$ successful clearances, and $F$ failed clearance attempts. Each scenario is scored by $T/K$; scenario scores are then averaged equally.
+where L is travel distance, M the number of observations, S channel switches, K successful clearances, and F failed clearance attempts. Each scenario is scored by T/K; scenario scores are then averaged equally.
 
 ## Q1 — Feasible-region geometry
 
