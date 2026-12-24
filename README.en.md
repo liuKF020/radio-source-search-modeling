@@ -51,6 +51,8 @@ For all four comparisons, the analytical site's upper bound is smaller than the 
 
 ## Q3 and Q4 — Online search geometry and routing
 
+For omnidirectional sources (Q3), a positive bearing observation restricts the feasible region by intersecting it with the bearing sector and an outer approximation of the 1,500 m maximum reception disk. A negative observation excludes only the guaranteed 1,000 m reception region, since the actual reception radius is unknown. Directional sources (Q4) additionally require reasoning about emission direction: the absence of a signal alone does not justify this exclusion.
+
 ![Q3 search and replanning overview; original figure labels are in Chinese](figures/q3_method_overview.png)
 
 ![Q3 and Q4 scan layouts](figures/q34_scan_layouts.png)
@@ -65,17 +67,13 @@ Each comparison uses 200 matched scenarios, with identical source configurations
 | Q4 | holdout_200 | `release` | 462.01 | 459.40 | 2.60 | [1.46, 3.84] | 149/1/50 |
 | Q4 | holdout_200 | `phase_route` | 462.01 | **457.79** | **4.22** | [2.48, 6.02] | 152/1/47 |
 
-For Q4, `phase_route` adds outer-ring route reordering to `release`. Its incremental saving is 1.62 s/source, with an unadjusted 95% CI of [0.32, 2.98]. Strategy labels follow the archived records; the current solver uses configuration names such as `final`, which do not by themselves establish an exact match to historical comparison configurations.
+For Q4, `phase_route` adds outer-ring route reordering to `release`. Its incremental saving is 1.62 s/source, with an unadjusted 95% CI of [0.32, 2.98].
 
 Intervals use 10,000 paired bootstrap resamples of per-scenario differences, without adjustment for multiple comparisons or strategy selection.
 
 Development and evaluation scenarios are archived separately; the evaluation sets were subsequently used for ablation or sensitivity analyses, so they are not treated as strictly blind test sets and conclusions are limited to these archived scenarios.
 
-The Q4 saving of 2.956 s/source in the older `B_Q3_Q4_v3` summary belongs to a different comparison (454.76 → 451.80); it is not mixed with the rebuilt Q4 results above. See the [data guide](support/data/README.md) and [paired result table](support/results/paired_comparison.csv).
-
-Competition-time summaries report 237.71 s/source for Q3 and 475.57 s/source for Q4, each over three official runs. The original official logs are unavailable, so those aggregates cannot be recomputed from this archive.
-
-A separate [historical summary](support/results/archived_rehearsal_summary.csv) records one complete 16-source simulator rehearsal before the official test for each problem: 178.68 s/source for Q3 and 347.54 s/source for Q4, with all 16 sources cleared in both runs. These single-scenario records provide context only; they are neither official results nor part of the 200-case paired evaluation.
+See the [paired result table](support/results/paired_comparison.csv) and [data guide](support/data/README.md) for experiment provenance, historical strategy labels versus current solver configurations, and archived official-test and rehearsal summaries.
 
 ## Code and evidence
 
